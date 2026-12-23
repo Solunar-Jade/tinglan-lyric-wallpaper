@@ -87,6 +87,7 @@
     sensitivity: 1,
     apiPort: 23330,
     autoLaunch: false,
+    keepAwake: true,
     shortcuts: {},
     captureFrozen: false,
     captureProgress: 0,
@@ -141,6 +142,7 @@
     dom.sensValue = $('#sensValue');
     dom.swTranslation = $('#swTranslation');
     dom.swAutoLaunch = $('#swAutoLaunch');
+    dom.swKeepAwake = $('#swKeepAwake');
     dom.swDesktopLyric = $('#swDesktopLyric');
     dom.desktopLyricStatus = $('#desktopLyricStatus');
     dom.shortcutList = $('#shortcutList');
@@ -1500,6 +1502,7 @@
     dom.sensValue.textContent = `${Number(state.sensitivity).toFixed(2)}×`;
     dom.swTranslation.checked = !!state.showTranslation;
     dom.swAutoLaunch.checked = !!state.autoLaunch;
+    if (dom.swKeepAwake) dom.swKeepAwake.checked = state.keepAwake !== false;
     renderShortcuts();
     updateSettingsStatus();
   }
@@ -1587,6 +1590,19 @@
 
     dom.swDesktopLyric.addEventListener('change', () => {
       setDesktopLyricWanted(dom.swDesktopLyric.checked);
+    });
+
+    dom.swKeepAwake.addEventListener('change', async () => {
+      const next = !!dom.swKeepAwake.checked;
+      state.keepAwake = next;
+      try {
+        const cfg = await tl.setConfig({ keepAwake: next });
+        if (cfg) state.keepAwake = cfg.keepAwake !== false;
+      } catch (_) {
+        /* ignore */
+      }
+      dom.swKeepAwake.checked = state.keepAwake !== false;
+      showToast(state.keepAwake ? '已开启屏幕常亮 · 运行期间不熄屏' : '已关闭屏幕常亮', 2200);
     });
 
     dom.btnQuit.addEventListener('click', () => {
@@ -1885,6 +1901,10 @@
         updateOnboardingUI();
       }
       if (dom.swAutoLaunch) dom.swAutoLaunch.checked = state.autoLaunch;
+      if (typeof cfg.keepAwake === 'boolean') {
+        state.keepAwake = cfg.keepAwake;
+        if (dom.swKeepAwake) dom.swKeepAwake.checked = state.keepAwake;
+      }
     });
   }
 
@@ -1918,6 +1938,7 @@
     state.sensitivity = clamp(num(cfg.sensitivity, 1), 0.4, 1.8);
     state.apiPort = Math.round(clamp(num(cfg.apiPort, 23330), 1024, 65535));
     state.autoLaunch = !!cfg.autoLaunch;
+    state.keepAwake = cfg.keepAwake !== false;
     state.shortcuts = appState.shortcuts || {};
     state.visible = appState.visible !== false;
     state.clickThrough = false;

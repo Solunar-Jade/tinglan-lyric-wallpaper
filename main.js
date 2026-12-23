@@ -10,6 +10,7 @@ const {
   Menu,
   nativeImage,
   session,
+  powerSaveBlocker,
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -30,6 +31,10 @@ const IS_CAPTURE = !!CAPTURE_DIR;
 const LIVE_TEST = IS_CAPTURE && process.env.TL_LIVE_TEST === '1';
 // TL_LYRIC_TEST=1：隐藏窗口走一遍"洛雪桌面歌词开关"的真实切换（显示↔隐藏后恢复原状）
 const LYRIC_TEST = IS_CAPTURE && process.env.TL_LYRIC_TEST === '1';
+// TL_KEEP_AWAKE_TEST=1：隐藏窗口走一遍"屏幕常亮"开关（确认系统阻止器随开关启停）
+const KEEP_AWAKE_TEST = IS_CAPTURE && process.env.TL_KEEP_AWAKE_TEST === '1';
+// TL_LYRIC_AUTO_TEST=1：隐藏窗口走一遍"桌面歌词跟随壁纸显示/隐藏"的自动切换
+const LYRIC_AUTO_TEST = IS_CAPTURE && process.env.TL_LYRIC_AUTO_TEST === '1';
 const FORCE_DEMO =
   (IS_CAPTURE && !LIVE_TEST) ||
   process.env.TL_FORCE_DEMO === '1' ||
@@ -58,6 +63,7 @@ const DEFAULT_CONFIG = {
   sensitivity: 1,
   showTranslation: true,
   clickThrough: false,
+  keepAwake: true,
   version: 1,
 };
 
@@ -84,6 +90,9 @@ let shortcutState = {};
 let captureRunning = false;
 let configPath = '';
 let stopDesktopLyricWatch = null;
+let powerBlockerId = null;
+let desktopLyricSync = Promise.resolve();
+let desktopLyricRestoredOnQuit = false;
 
 /* ------------------------------------------------------------------ */
 /* 配置                                                                */
@@ -104,6 +113,8 @@ function sanitizeConfig(raw) {
   out.sensitivity = Math.round(clampNumber(src.sensitivity, 0.4, 1.8, DEFAULT_CONFIG.sensitivity) * 100) / 100;
   out.showTranslation = src.showTranslation !== false;
   out.clickThrough = !!src.clickThrough;
+  // 旧配置里没有这个字段时默认开启：运行期间保持屏幕不熄灭
+  out.keepAwake = src.keepAwake !== false;
   out.version = 1;
   return out;
 }
@@ -142,6 +153,37 @@ function applyAutoLaunch(enabled) {
     app.setLoginItemSettings(options);
   } catch (err) {
     console.warn('[听澜] 设置开机自启失败：', err.message);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 屏幕常亮（运行期间阻止显示器自动熄屏 / 空闲休眠）                       */
+/* ------------------------------------------------------------------ */
+
+function keepAwakeActive() {
+  return powerBlockerId != null && powerSaveBlocker.isStarted(powerBlockerId);
+}
+
+function syncKeepAwake() {
+  const shouldKeep = (!IS_CAPTURE || KEEP_AWAKE_TEST) && !isQuitting && config.keepAwake !== false;
+  if (shouldKeep) {
+    if (keepAwakeActive()) return;
+    try {
+      powerBlockerId = powerSaveBlocker.start('prevent-display-sleep');
+      console.log('[听澜] 已开启屏幕常亮（阻止显示器休眠）');
+    } catch (err) {
+      powerBlockerId = null;
+      console.warn('[听澜] 开启屏幕常亮失败：', err.message);
+    }
+    return;
+  }
+  if (powerBlockerId != null) {
+    try {
+      if (powerSaveBlocker.isStarted(powerBlockerId)) powerSaveBlocker.stop(powerBlockerId);
+    } catch (_) {
+      /* ignore */
+    }
+    powerBlockerId = null;
   }
 }
 
@@ -219,6 +261,7 @@ function createMainWindow() {
     rebuildTray();
     pushWindowState();
   });
+  attachDesktopLyricAutoSync(win);
 
   win.on('close', (e) => {
     if (!isQuitting && !IS_CAPTURE) {
@@ -258,9 +301,13 @@ function createCaptureWindow() {
   });
   win.setMenu(null);
   hardenWebContents(win.webContents);
+  // 自动跟随联调时也挂上真实窗口的显示 / 隐藏监听，确保测试走的是同一条链路
+  if (LYRIC_AUTO_TEST) attachDesktopLyricAutoSync(win);
 
   win.webContents.once('did-finish-load', () => {
-    if (LYRIC_TEST) runLyricTest();
+    if (KEEP_AWAKE_TEST) runKeepAwakeTest();
+    else if (LYRIC_AUTO_TEST) runLyricAutoTest();
+    else if (LYRIC_TEST) runLyricTest();
     else if (LIVE_TEST) runLiveTest();
     else runCapture();
   });
@@ -360,9 +407,9 @@ function toggleClickThrough() {
 /* 洛雪桌面歌词（系统窗口显示 / 隐藏）                                   */
 /* ------------------------------------------------------------------ */
 
-/** 截图 / 联调模式不触碰真实洛雪，返回稳定的占位状态 */
+/** 截图 / 联调模式不触碰真实洛雪，返回稳定的占位状态（桌面歌词相关联调除外） */
 function desktopLyricState() {
-  if (IS_CAPTURE && !LYRIC_TEST) return { supported: true, found: true, visible: false };
+  if (IS_CAPTURE && !LYRIC_TEST && !LYRIC_AUTO_TEST) return { supported: true, found: true, visible: false };
   return desktopLyric.status();
 }
 
@@ -372,6 +419,40 @@ function publishDesktopLyricState(st) {
     win.webContents.send('desktop-lyric:state', st);
   }
   if (tray) rebuildTray();
+}
+
+/**
+ * 自动策略：听澜壁纸显示时隐藏洛雪桌面歌词；隐藏到托盘或退出时恢复显示。
+ * 所有自动切换串行执行，避免显示/隐藏事件与退出恢复互相覆盖。
+ */
+function applyDesktopLyricVisible(wanted, reason = 'auto') {
+  if (IS_CAPTURE && !LYRIC_AUTO_TEST) return Promise.resolve(null);
+  if (!desktopLyric.isSupported()) return Promise.resolve(null);
+  const target = !!wanted;
+  desktopLyricSync = desktopLyricSync
+    .then(async () => {
+      const res = await desktopLyric.setVisible(target);
+      if (res && res.state) publishDesktopLyricState(res.state);
+      if (res && res.ok && res.changed) {
+        console.log(`[听澜] 洛雪桌面歌词已${target ? '显示' : '隐藏'}（${reason}）`);
+      }
+      return res;
+    })
+    .catch((err) => {
+      console.warn('[听澜] 同步洛雪桌面歌词失败：', (err && err.message) || err);
+      return null;
+    });
+  return desktopLyricSync;
+}
+
+/**
+ * 窗口显示 / 隐藏时自动切换洛雪桌面歌词。
+ * 以事件本身为准（show → 隐藏洛雪桌面歌词；hide → 恢复显示），
+ * 不依赖事件触发瞬间 win.isVisible() 是否已更新。
+ */
+function attachDesktopLyricAutoSync(target) {
+  target.on('show', () => applyDesktopLyricVisible(false, 'wallpaper-shown'));
+  target.on('hide', () => applyDesktopLyricVisible(true, 'wallpaper-hidden'));
 }
 
 function startDesktopLyricWatch() {
@@ -614,13 +695,14 @@ function registerIpc() {
     const prev = { ...config };
     const allowed = {};
     if (patch && typeof patch === 'object') {
-      for (const key of ['style', 'apiPort', 'autoLaunch', 'sensitivity', 'showTranslation']) {
+      for (const key of ['style', 'apiPort', 'autoLaunch', 'sensitivity', 'showTranslation', 'keepAwake']) {
         if (Object.prototype.hasOwnProperty.call(patch, key)) allowed[key] = patch[key];
       }
     }
     saveConfig(allowed);
     if (config.apiPort !== prev.apiPort && bridge) bridge.setPort(config.apiPort);
     if (config.autoLaunch !== prev.autoLaunch) applyAutoLaunch(config.autoLaunch);
+    if (config.keepAwake !== prev.keepAwake) syncKeepAwake();
     rebuildTray();
     return { ...config };
   });
@@ -665,6 +747,7 @@ function registerIpc() {
     shortcuts: SN(shortcutState),
     style: config.style,
     version: app.getVersion(),
+    keepAwake: keepAwakeActive(),
     packaged: app.isPackaged,
     capture: IS_CAPTURE,
     forceDemo: FORCE_DEMO,
@@ -861,6 +944,226 @@ async function runCapture() {
     isQuitting = true;
     app.exit(1);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* 洛雪桌面歌词自动跟随联调（TL_LYRIC_AUTO_TEST=1）                      */
+/* 壁纸显示 → 隐藏洛雪桌面歌词；隐藏到托盘 → 恢复显示；退出 → 恢复显示     */
+/* ------------------------------------------------------------------ */
+
+async function runLyricAutoTest() {
+  if (captureRunning) return;
+  captureRunning = true;
+  const report = { ok: false, skipped: '', steps: [], error: '' };
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const initial = desktopLyric.status();
+  const waitVisible = async (want, label) => {
+    const end = Date.now() + 3200;
+    let last = null;
+    while (Date.now() < end) {
+      last = desktopLyric.status();
+      if (last.found && last.visible === want) return last;
+      await delay(60);
+    }
+    throw new Error(`洛雪桌面歌词未按预期${want ? '显示' : '隐藏'}（${label}）：` + JSON.stringify(last));
+  };
+  const uiProbe = () =>
+    js(`(() => {
+      const btn = document.getElementById('btnDesktopLyric');
+      const sw = document.getElementById('swDesktopLyric');
+      const st = document.getElementById('desktopLyricStatus');
+      return {
+        pressed: btn ? btn.getAttribute('aria-pressed') : '',
+        on: btn ? btn.classList.contains('is-on') : false,
+        swChecked: sw ? !!sw.checked : null,
+        statusText: st ? st.textContent : '',
+      };
+    })()`);
+
+  try {
+    fs.mkdirSync(CAPTURE_DIR, { recursive: true });
+    for (let i = 0; i < 80; i += 1) {
+      const ready = await js('!!(window.__tlCapture && window.__tlCapture.ready())').catch(() => false);
+      if (ready) break;
+      await delay(100);
+    }
+    await delay(300);
+    report.steps.push({ step: 'initial', ...initial });
+
+    if (!initial.supported || !initial.found) {
+      report.ok = true;
+      report.skipped = initial.supported ? 'lyric-window-not-found' : 'unsupported';
+    } else {
+      // 基线：模拟听澜启动前洛雪桌面歌词处于显示状态
+      await desktopLyric.setVisible(true);
+      await waitVisible(true, '基线');
+
+      // 1) 听澜窗口显示 → 自动隐藏洛雪桌面歌词（窗口全透明并移出屏幕，避免打断桌面）
+      win.setOpacity(0);
+      win.setPosition(-4000, -4000);
+      win.show();
+      await waitVisible(false, '壁纸显示时');
+      await delay(180);
+      let ui = await uiProbe();
+      report.steps.push({ step: 'window-shown', lxVisible: desktopLyric.status().visible, ui });
+      if (ui.pressed !== 'false' || ui.on || ui.swChecked !== false) {
+        throw new Error('壁纸显示后界面仍显示桌面歌词为开启：' + JSON.stringify(ui));
+      }
+
+      // 2) 隐藏到托盘 → 自动恢复显示洛雪桌面歌词
+      win.hide();
+      await waitVisible(true, '隐藏到托盘');
+      await delay(180);
+      ui = await uiProbe();
+      report.steps.push({ step: 'hidden-to-tray', lxVisible: desktopLyric.status().visible, ui });
+      if (ui.pressed !== 'true' || !ui.on || ui.swChecked !== true) {
+        throw new Error('隐藏到托盘后界面未显示桌面歌词为开启：' + JSON.stringify(ui));
+      }
+
+      // 3) 再次显示壁纸 → 再次自动隐藏
+      win.show();
+      await waitVisible(false, '再次显示');
+      report.steps.push({ step: 'shown-again', lxVisible: desktopLyric.status().visible });
+
+      // 4) 走真实退出流程：由 before-quit 恢复显示，父脚本在进程退出后再核对一次
+      report.steps.push({ step: 'quit-requested', lxVisible: desktopLyric.status().visible });
+      report.ok = true;
+    }
+  } catch (err) {
+    report.error = String((err && err.message) || err);
+  } finally {
+    if (!report.ok) {
+      try {
+        if (initial.supported && initial.found) {
+          const cur = desktopLyric.status();
+          if (cur.found && cur.visible !== initial.visible) await desktopLyric.setVisible(initial.visible);
+        }
+      } catch (_) {
+        /* ignore */
+      }
+    }
+  }
+  try {
+    fs.writeFileSync(path.join(CAPTURE_DIR, 'lyric-auto-report.json'), JSON.stringify(report, null, 2), 'utf8');
+  } catch (_) {
+    /* ignore */
+  }
+  console.log('[lyric-auto-test] ' + JSON.stringify(report));
+  if (!report.ok) {
+    isQuitting = true;
+    app.exit(1);
+    return;
+  }
+  // 交给真实退出路径：before-quit 会把洛雪桌面歌词恢复为显示
+  app.quit();
+}
+
+/* ------------------------------------------------------------------ */
+/* 屏幕常亮开关联调（TL_KEEP_AWAKE_TEST=1，隐藏窗口验证阻止器随开关启停）   */
+/* ------------------------------------------------------------------ */
+
+async function runKeepAwakeTest() {
+  if (captureRunning) return;
+  captureRunning = true;
+  const report = { ok: false, steps: [], error: '' };
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const initialKeep = config.keepAwake;
+  try {
+    fs.mkdirSync(CAPTURE_DIR, { recursive: true });
+    for (let i = 0; i < 80; i += 1) {
+      const ready = await js('!!(window.__tlCapture && window.__tlCapture.ready())').catch(() => false);
+      if (ready) break;
+      await delay(100);
+    }
+    await delay(300);
+
+    const probe = () =>
+      js(`(() => {
+        const sw = document.getElementById('swKeepAwake');
+        const pop = document.getElementById('settingsPopover');
+        return {
+          checked: sw ? !!sw.checked : null,
+          disabled: sw ? !!sw.disabled : null,
+          panelOpen: pop ? !pop.hidden : false,
+        };
+      })()`);
+    const readDisk = () => {
+      try {
+        return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+      } catch (_) {
+        return {};
+      }
+    };
+    const snapshot = async () => ({
+      keepAwake: config.keepAwake,
+      blockerActive: keepAwakeActive(),
+      disk: !!readDisk().keepAwake,
+      ui: await probe(),
+    });
+
+    // 1) 启动后默认开启：系统电源阻止器正在运行
+    const initial = await snapshot();
+    report.steps.push({ step: 'initial', ...initial });
+    if (initial.keepAwake !== true || !initial.blockerActive) {
+      throw new Error('启动后屏幕常亮未生效：' + JSON.stringify(initial));
+    }
+
+    // 2) 打开设置面板：开关应处于开启状态
+    await js(`document.getElementById('btnSettings').click(); true`);
+    await delay(240);
+    const opened = await snapshot();
+    report.steps.push({ step: 'settings-open', ...opened });
+    if (!opened.ui.panelOpen) throw new Error('设置面板没有打开');
+    if (opened.ui.checked !== true || opened.ui.disabled) {
+      throw new Error('设置面板里的屏幕常亮开关状态不对：' + JSON.stringify(opened.ui));
+    }
+
+    const waitFor = async (want, label) => {
+      const end = Date.now() + 2500;
+      let last = null;
+      while (Date.now() < end) {
+        last = await snapshot();
+        if (last.keepAwake === want && last.blockerActive === want && last.disk === want && last.ui.checked === want) {
+          return last;
+        }
+        await delay(60);
+      }
+      throw new Error(`屏幕常亮开关未按预期${want ? '开启' : '关闭'}（${label}）：` + JSON.stringify(last));
+    };
+
+    // 3) 点击开关关闭：阻止器停止、配置写入 false
+    await js(`document.getElementById('swKeepAwake').click(); true`);
+    const off = await waitFor(false, '关闭开关');
+    report.steps.push({ step: 'toggle-off', ...off });
+
+    // 4) 再次点击打开：阻止器恢复、配置写入 true
+    await js(`document.getElementById('swKeepAwake').click(); true`);
+    const on = await waitFor(true, '重新开启');
+    report.steps.push({ step: 'toggle-on', ...on });
+
+    await js(`document.getElementById('btnDoneSettings').click(); true`);
+    await delay(140);
+    report.ok = true;
+  } catch (err) {
+    report.error = String((err && err.message) || err);
+  } finally {
+    // 无论成功失败都恢复到测试前的配置与阻止器状态
+    try {
+      saveConfig({ keepAwake: initialKeep });
+      syncKeepAwake();
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  try {
+    fs.writeFileSync(path.join(CAPTURE_DIR, 'keep-awake-report.json'), JSON.stringify(report, null, 2), 'utf8');
+  } catch (_) {
+    /* ignore */
+  }
+  console.log('[keep-awake-test] ' + JSON.stringify(report));
+  isQuitting = true;
+  syncKeepAwake();
+  app.exit(report.ok ? 0 : 1);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1131,9 +1434,11 @@ if (!gotLock) {
       console.log(
         `[capture] desktopLyric supported=${desktopLyric.isSupported()}${desktopLyric.error ? ` error=${desktopLyric.error}` : ''}`,
       );
+      if (KEEP_AWAKE_TEST) syncKeepAwake();
       createCaptureWindow();
     } else {
       if (config.autoLaunch) applyAutoLaunch(true);
+      syncKeepAwake();
       createMainWindow();
       ensureTray();
       startDesktopLyricWatch();
@@ -1158,13 +1463,24 @@ if (!gotLock) {
     showWindow({ unlock: false });
   });
 
-  app.on('before-quit', () => {
+  app.on('before-quit', (e) => {
     isQuitting = true;
-    if (bridge) bridge.stop();
+    syncKeepAwake();
     if (stopDesktopLyricWatch) {
       stopDesktopLyricWatch();
       stopDesktopLyricWatch = null;
     }
+    // 退出（含托盘退出、系统关机等）时恢复显示洛雪桌面歌词；ShowWindowAsync 需要一点时间落地
+    if ((!IS_CAPTURE || LYRIC_AUTO_TEST) && !desktopLyricRestoredOnQuit && desktopLyric.isSupported()) {
+      desktopLyricRestoredOnQuit = true;
+      e.preventDefault();
+      applyDesktopLyricVisible(true, 'quit').then(() => {
+        if (bridge) bridge.stop();
+        app.quit();
+      });
+      return;
+    }
+    if (bridge) bridge.stop();
   });
 
   app.on('will-quit', () => {
