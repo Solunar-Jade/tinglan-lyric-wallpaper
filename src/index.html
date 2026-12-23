@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>听澜 · 洛雪歌词壁纸</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" data-style="starlight" data-playing="false" data-source="demo">
+
+  <!-- ============================== 舞台 ============================== -->
+  <main id="scenes" aria-label="听澜歌词壁纸">
+
+    <!-- 01 星河流光 -->
+    <section class="scene scene-starlight" data-scene="starlight" aria-hidden="true">
+      <div class="st-bg" aria-hidden="true">
+        <i class="st-nebula neb-a"></i>
+        <i class="st-nebula neb-b"></i>
+        <i class="st-nebula neb-c"></i>
+        <i class="st-vignette"></i>
+      </div>
+      <canvas class="fx" data-fx="starlight"></canvas>
+      <div class="st-head scene-content">
+        <p class="eyebrow"><i class="eyebrow-dot"></i>正在播放<span class="eyebrow-sep"></span>星河流光</p>
+        <h1 class="track-title" data-bind="title">听澜</h1>
+        <p class="track-sub"><span data-bind="artist">等待洛雪音乐</span><span class="meta-sep" data-bind="album-sep">·</span><span data-bind="album"></span></p>
+      </div>
+      <div class="lyric-window st-lyrics" data-lyrics="starlight">
+        <div class="lyric-line slot-m2"></div>
+        <div class="lyric-line slot-m1"></div>
+        <div class="lyric-line slot-0"></div>
+        <div class="lyric-trans"></div>
+        <div class="lyric-line slot-p1"></div>
+        <div class="lyric-line slot-p2"></div>
+      </div>
+      <div class="scene-progress st-progress">
+        <span class="time" data-bind="elapsed">00:00</span>
+        <div class="progress-track js-progress" role="slider" aria-label="播放进度"><div class="progress-fill"></div><i class="progress-knob"></i></div>
+        <span class="time" data-bind="duration">00:00</span>
+        <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </div>
+    </section>
+
+    <!-- 02 赛博霓虹 -->
+    <section class="scene scene-cyber" data-scene="cyber" aria-hidden="true">
+      <div class="cy-bg" aria-hidden="true">
+        <i class="cy-glow g1"></i>
+        <i class="cy-glow g2"></i>
+        <i class="cy-scan"></i>
+      </div>
+      <canvas class="fx" data-fx="cyber"></canvas>
+      <div class="cy-hud cy-hud-top" aria-hidden="true">
+        <span class="cy-tag">// NOW PLAYING</span><i class="cy-hud-line"></i><span class="cy-hud-code">CH-01 · SIGNAL LOCKED</span>
+      </div>
+      <div class="cy-hud cy-hud-side" aria-hidden="true"><span>HOLOGRAM</span><b>声波核心</b></div>
+      <div class="cy-head scene-content">
+        <p class="eyebrow eyebrow-cy"><span class="cy-bracket">[</span> 正在播放 <span class="cy-bracket">]</span> 赛博霓虹</p>
+        <h1 class="track-title" data-bind="title" data-text="听澜">听澜</h1>
+        <p class="track-sub"><span class="cy-slash">//</span> <span data-bind="artist">等待洛雪音乐</span><span class="meta-sep" data-bind="album-sep">·</span><span data-bind="album"></span></p>
+      </div>
+      <div class="lyric-window cy-lyrics" data-lyrics="cyber">
+        <div class="lyric-line slot-m2"></div>
+        <div class="lyric-line slot-m1"></div>
+        <div class="lyric-line slot-0"></div>
+        <div class="lyric-trans"></div>
+        <div class="lyric-line slot-p1"></div>
+        <div class="lyric-line slot-p2"></div>
+      </div>
+      <div class="scene-progress cy-progress">
+        <span class="time" data-bind="elapsed">00:00</span>
+        <div class="progress-track js-progress" role="slider" aria-label="播放进度"><div class="progress-fill"></div><i class="progress-knob"></i></div>
+        <span class="time" data-bind="duration">00:00</span>
+        <span class="cy-playstate" aria-hidden="true">● LIVE</span>
+      </div>
+      <i class="cy-corner tl" aria-hidden="true"></i><i class="cy-corner br" aria-hidden="true"></i>
+    </section>
+
+    <!-- 03 温馨小屋 -->
+    <section class="scene scene-cozy" data-scene="cozy" aria-hidden="true">
+      <div class="cozy-bg" aria-hidden="true"><i class="cozy-wall-light"></i><i class="cozy-woodgrain"></i></div>
+      <svg class="cozy-room" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="cz-frame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d4c35"/><stop offset="1" stop-color="#48271b"/></linearGradient>
+          <linearGradient id="cz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111c3b"/><stop offset=".48" stop-color="#243c69"/><stop offset=".82" stop-color="#4c6192"/><stop offset="1" stop-color="#7882a3"/></linearGradient>
+          <radialGradient id="cz-moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff6dc"/><stop offset=".6" stop-color="#ffe8ba"/><stop offset="1" stop-color="#ffe0a8" stop-opacity=".5"/></radialGradient>
+          <linearGradient id="cz-curtain-l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d4d36"/><stop offset=".55" stop-color="#783426"/><stop offset="1" stop-color="#52201a"/></linearGradient>
+          <linearGradient id="cz-curtain-r" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#964733"/><stop offset=".55" stop-color="#723023"/><stop offset="1" stop-color="#4e1f19"/></linearGradient>
+          <linearGradient id="cz-sill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c6341"/><stop offset="1" stop-color="#593322"/></linearGradient>
+          <linearGradient id="cz-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28140f"/><stop offset="1" stop-color="#130908"/></linearGradient>
+          <clipPath id="cz-glass"><rect x="1162" y="180" width="556" height="496" rx="8"/></clipPath>
+        </defs>
+
+        <!-- 窗边暖光 -->
+        <ellipse cx="1450" cy="470" rx="470" ry="410" fill="#ff9a5e" opacity=".075"/>
+        <ellipse cx="1440" cy="760" rx="380" ry="120" fill="#ffab63" opacity=".05"/>
+
+        <!-- 窗帘杆 -->
+        <rect x="1050" y="101" width="780" height="14" rx="7" fill="#23120f"/>
+        <circle cx="1044" cy="108" r="15" fill="#3a2019"/><circle cx="1836" cy="108" r="15" fill="#3a2019"/>
+
+        <!-- 窗框 -->
+        <rect x="1112" y="138" width="656" height="590" rx="26" fill="#180b09" opacity=".6"/>
+        <rect x="1124" y="144" width="632" height="572" rx="22" fill="#281510"/>
+        <rect x="1134" y="154" width="612" height="552" rx="18" fill="url(#cz-frame)"/>
+        <rect x="1152" y="170" width="576" height="520" rx="12" fill="#1a0d0b"/>
+        <rect x="1162" y="180" width="556" height="496" rx="8" fill="url(#cz-sky)"/>
+
+        <!-- 窗外雪夜 -->
+        <g clip-path="url(#cz-glass)">
+          <rect x="1162" y="180" width="556" height="496" fill="url(#cz-sky)"/>
+          <g fill="#fff7e4" opacity=".8">
+            <circle cx="1210" cy="220" r="2"/><circle cx="1256" cy="262" r="1.4"/><circle cx="1310" cy="212" r="1.8"/>
+            <circle cx="1372" cy="250" r="1.3"/><circle cx="1410" cy="204" r="2"/><circle cx="1508" cy="232" r="1.4"/>
+            <circle cx="1544" cy="200" r="1.8"/><circle cx="1672" cy="228" r="1.5"/><circle cx="1694" cy="300" r="1.8"/>
+            <circle cx="1270" cy="330" r="1.4"/><circle cx="1350" cy="306" r="1.2"/>
+          </g>
+          <circle cx="1612" cy="268" r="108" fill="#ffe3a8" opacity=".07"/>
+          <circle cx="1612" cy="268" r="74" fill="#ffe3a8" opacity=".08"/>
+          <circle cx="1612" cy="268" r="38" fill="url(#cz-moon)"/>
+          <circle cx="1600" cy="258" r="7" fill="#efd097" opacity=".55"/>
+          <circle cx="1625" cy="278" r="9" fill="#efd097" opacity=".4"/>
+          <circle cx="1619" cy="250" r="4" fill="#efd097" opacity=".4"/>
+
+          <!-- 远山 -->
+          <path d="M1140 700 L1230 552 L1298 606 L1368 516 L1436 600 L1512 540 L1590 606 L1674 548 L1752 612 L1800 580 L1800 700 Z" fill="#22365c"/>
+          <path d="M1368 516 L1342 546 L1360 542 L1372 556 L1388 540 L1402 548 Z" fill="#dbe8ff" opacity=".52"/>
+          <path d="M1512 540 L1492 564 L1508 560 L1520 572 L1534 556 L1544 564 Z" fill="#dbe8ff" opacity=".42"/>
+          <path d="M1230 552 L1212 578 L1230 570 L1242 584 L1256 568 Z" fill="#dbe8ff" opacity=".38"/>
+
+          <!-- 近山 -->
+          <path d="M1140 700 L1216 618 L1286 656 L1356 594 L1430 660 L1504 614 L1580 670 L1660 624 L1760 676 L1800 654 L1800 700 Z" fill="#172747"/>
+          <path d="M1356 594 L1338 614 L1352 612 L1362 622 L1374 610 L1382 618 Z" fill="#c9dcff" opacity=".36"/>
+
+          <!-- 松树剪影 -->
+          <g fill="#10203a">
+            <path d="M1190 690 L1206 648 L1222 690 Z"/><path d="M1210 690 L1226 656 L1242 690 Z"/>
+            <path d="M1712 690 L1728 650 L1744 690 Z"/><path d="M1736 690 L1750 660 L1764 690 Z"/>
+          </g>
+
+          <!-- 飘雪 -->
+          <g class="cz-snow s1" fill="#f4f8ff">
+            <circle cx="1190" cy="210" r="2.6"/><circle cx="1242" cy="270" r="2"/><circle cx="1290" cy="238" r="3.2"/>
+            <circle cx="1330" cy="320" r="2.2"/><circle cx="1384" cy="288" r="2.8"/><circle cx="1460" cy="248" r="2"/>
+            <circle cx="1520" cy="300" r="3"/><circle cx="1580" cy="340" r="2.2"/><circle cx="1660" cy="360" r="2.8"/>
+            <circle cx="1710" cy="330" r="2"/><circle cx="1730" cy="420" r="3"/>
+          </g>
+          <g class="cz-snow s2" fill="#eef4ff">
+            <circle cx="1212" cy="310" r="2.2"/><circle cx="1268" cy="366" r="2.8"/><circle cx="1318" cy="398" r="1.8"/>
+            <circle cx="1400" cy="352" r="2.4"/><circle cx="1450" cy="420" r="3"/><circle cx="1500" cy="386" r="2"/>
+            <circle cx="1570" cy="450" r="2.6"/><circle cx="1630" cy="400" r="1.8"/><circle cx="1690" cy="468" r="2.4"/>
+            <circle cx="1728" cy="380" r="2.2"/>
+          </g>
+          <g class="cz-snow s3" fill="#ffffff" opacity=".85">
+            <circle cx="1230" cy="440" r="1.8"/><circle cx="1284" cy="472" r="2.6"/><circle cx="1346" cy="430" r="2"/>
+            <circle cx="1412" cy="490" r="2.2"/><circle cx="1480" cy="458" r="1.8"/><circle cx="1540" cy="520" r="2.6"/>
+            <circle cx="1610" cy="480" r="2"/><circle cx="1670" cy="540" r="2.2"/><circle cx="1208" cy="520" r="2.4"/>
+            <circle cx="1718" cy="520" r="1.8"/>
+          </g>
+        </g>
+
+        <!-- 玻璃反光与窗棂 -->
+        <path d="M1162 180 L1320 180 L1162 520 Z" fill="#ffffff" opacity=".035"/>
+        <rect x="1431" y="180" width="18" height="496" fill="url(#cz-frame)"/>
+        <rect x="1435" y="180" width="3" height="496" fill="#a86b48" opacity=".45"/>
+        <rect x="1162" y="420" width="556" height="16" fill="url(#cz-frame)"/>
+        <rect x="1162" y="420" width="556" height="3" fill="#a86b48" opacity=".4"/>
+
+        <!-- 左窗帘 -->
+        <path d="M1092 118 C1144 126 1180 212 1192 328 C1202 468 1182 606 1150 716 L1100 716 C1114 560 1102 372 1080 236 Z" fill="url(#cz-curtain-l)"/>
+        <path d="M1118 128 C1142 260 1136 470 1114 690" fill="none" stroke="#4b1f18" stroke-width="5" opacity=".4"/>
+        <path d="M1150 136 C1174 280 1164 500 1140 700" fill="none" stroke="#c97a58" stroke-width="4" opacity=".22"/>
+        <path d="M1084 500 C1110 512 1146 512 1182 500 L1176 528 C1142 540 1108 540 1082 530 Z" fill="#d39a58" opacity=".82"/>
+
+        <!-- 右窗帘 -->
+        <path d="M1842 118 C1790 126 1754 212 1742 328 C1732 468 1752 606 1784 716 L1834 716 C1820 560 1832 372 1854 236 Z" fill="url(#cz-curtain-r)"/>
+        <path d="M1816 128 C1792 260 1798 470 1820 690" fill="none" stroke="#441b15" stroke-width="5" opacity=".4"/>
+        <path d="M1784 136 C1760 280 1770 500 1794 700" fill="none" stroke="#c97a58" stroke-width="4" opacity=".2"/>
+        <path d="M1850 500 C1824 512 1788 512 1752 500 L1758 528 C1792 540 1826 540 1852 530 Z" fill="#d39a58" opacity=".82"/>
+
+        <!-- 彩灯串 -->
+        <path d="M1086 128 Q1270 228 1450 172 Q1620 120 1838 126" fill="none" stroke="#3a231b" stroke-width="3.5" stroke-linecap="round"/>
+        <g class="cz-bulbs">
+          <g class="cz-bulb"><circle cx="1170" cy="161" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1170" cy="161" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1262" cy="193" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1262" cy="193" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1352" cy="197" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1352" cy="197" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1442" cy="173" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1442" cy="173" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1530" cy="148" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1530" cy="148" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1616" cy="133" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1616" cy="133" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1702" cy="125" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1702" cy="125" r="6" fill="#ffe2a2"/></g>
+          <g class="cz-bulb"><circle cx="1790" cy="125" r="25" fill="#ffb45c" opacity=".17"/><circle cx="1790" cy="125" r="6" fill="#ffe2a2"/></g>
+        </g>
+
+        <!-- 窗台 -->
+        <rect x="1124" y="712" width="640" height="22" rx="8" fill="#1a0c09" opacity=".65"/>
+        <rect x="1080" y="694" width="736" height="28" rx="10" fill="url(#cz-sill)"/>
+        <rect x="1088" y="696" width="720" height="5" rx="2.5" fill="#c58a5f" opacity=".55"/>
+        <rect x="1096" y="722" width="704" height="18" rx="7" fill="#3c2118"/>
+
+        <!-- 看雪的小猫 -->
+        <g class="cz-cat">
+          <path d="M1216 700 C1178 694 1158 718 1150 744 C1144 772 1168 782 1180 762" fill="none" stroke="#1a1111" stroke-width="24" stroke-linecap="round"/>
+          <path d="M1230 700 C1220 664 1230 618 1264 604 C1294 592 1324 608 1330 644 C1334 670 1340 686 1352 700 Z" fill="#1b1112"/>
+          <path d="M1244 558 L1230 510 L1270 538 Z" fill="#1b1112"/>
+          <path d="M1312 558 L1326 510 L1286 538 Z" fill="#1b1112"/>
+          <path d="M1247 550 L1239 523 L1260 539 Z" fill="#3d2624" opacity=".85"/>
+          <path d="M1309 550 L1317 523 L1296 539 Z" fill="#3d2624" opacity=".85"/>
+          <circle cx="1278" cy="578" r="45" fill="#1b1112"/>
+          <path d="M1320 544 C1330 562 1328 588 1318 602" fill="none" stroke="#ffb26e" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>
+          <path d="M1330 644 C1334 670 1340 686 1352 700" fill="none" stroke="#ffb26e" stroke-width="3.5" stroke-linecap="round" opacity=".5"/>
+          <path d="M1326 510 L1312 558" fill="none" stroke="#ffb26e" stroke-width="2.5" stroke-linecap="round" opacity=".35"/>
+        </g>
+
+        <!-- 热牛奶与旧书 -->
+        <g class="cz-mug">
+          <path class="cz-steam st1" d="M1582 656 C1574 646 1590 638 1582 624" fill="none" stroke="#ffe0bf" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+          <path class="cz-steam st2" d="M1598 654 C1590 642 1606 634 1598 618" fill="none" stroke="#ffe0bf" stroke-width="3" stroke-linecap="round" opacity=".4"/>
+          <path d="M1594 676 C1612 674 1614 696 1596 696" fill="none" stroke="#c47a55" stroke-width="6" stroke-linecap="round"/>
+          <rect x="1548" y="664" width="48" height="42" rx="10" fill="#d58a60"/>
+          <ellipse cx="1572" cy="666" rx="22" ry="6" fill="#f1c79f"/>
+          <rect x="1554" y="684" width="36" height="4" rx="2" fill="#b56b46" opacity=".6"/>
+        </g>
+        <g class="cz-books">
+          <rect x="1650" y="686" width="112" height="18" rx="4" fill="#3f5952"/><rect x="1660" y="690" width="58" height="4" rx="2" fill="#7d9a8f" opacity=".55"/>
+          <rect x="1658" y="668" width="96" height="18" rx="4" fill="#8e4b38"/><rect x="1668" y="673" width="42" height="4" rx="2" fill="#d39a78" opacity=".55"/>
+          <rect x="1666" y="650" width="82" height="18" rx="4" fill="#b4784d"/><rect x="1674" y="655" width="34" height="4" rx="2" fill="#f0c79a" opacity=".5"/>
+        </g>
+
+        <!-- 地板与地毯 -->
+        <rect x="900" y="880" width="1020" height="26" fill="#1c0e0b"/>
+        <rect x="900" y="902" width="1020" height="178" fill="url(#cz-floor)"/>
+        <g stroke="#381d16" stroke-width="3" opacity=".5">
+          <line x1="900" y1="952" x2="1920" y2="952"/><line x1="900" y1="1008" x2="1920" y2="1008"/><line x1="900" y1="1044" x2="1920" y2="1044"/>
+        </g>
+        <ellipse cx="1450" cy="992" rx="340" ry="42" fill="#5b2b24" opacity=".58"/>
+        <ellipse cx="1450" cy="992" rx="294" ry="31" fill="none" stroke="#d08a5e" stroke-width="5" opacity=".28" stroke-dasharray="18 14"/>
+      </svg>
+      <canvas class="fx" data-fx="cozy"></canvas>
+      <div class="cozy-vignette" aria-hidden="true"></div>
+      <div class="cozy-head scene-content">
+        <p class="eyebrow eyebrow-cozy"><i class="eyebrow-dot"></i>晚安 · 小屋<span class="eyebrow-sep"></span>温馨小屋</p>
+        <h1 class="track-title" data-bind="title">听澜</h1>
+        <p class="track-sub"><span data-bind="artist">等待洛雪音乐</span><span class="meta-sep" data-bind="album-sep">·</span><span data-bind="album"></span></p>
+      </div>
+      <div class="lyric-window cozy-lyrics" data-lyrics="cozy">
+        <div class="lyric-line slot-m2"></div>
+        <div class="lyric-line slot-m1"></div>
+        <div class="lyric-line slot-0"></div>
+        <div class="lyric-trans"></div>
+        <div class="lyric-line slot-p1"></div>
+        <div class="lyric-line slot-p2"></div>
+      </div>
+      <div class="scene-progress cozy-progress">
+        <span class="time" data-bind="elapsed">00:00</span>
+        <div class="progress-track js-progress" role="slider" aria-label="播放进度"><div class="progress-fill"></div><i class="progress-knob"></i></div>
+        <span class="time" data-bind="duration">00:00</span>
+        <span class="cozy-flame" aria-hidden="true"></span>
+      </div>
+    </section>
+
+    <!-- 04 雨后彩虹 -->
+    <section class="scene scene-rainbow" data-scene="rainbow" aria-hidden="true">
+      <div class="rb-bg" aria-hidden="true">
+        <i class="rb-cloud c1"></i><i class="rb-cloud c2"></i><i class="rb-cloud c3"></i><i class="rb-cloud c4"></i><i class="rb-cloud c5"></i>
+        <i class="rb-glow g1"></i><i class="rb-glow g2"></i>
+        <i class="rb-grain"></i>
+      </div>
+      <canvas class="fx" data-fx="rainbow"></canvas>
+      <div class="rb-head scene-content">
+        <p class="eyebrow eyebrow-rb"><i class="rb-pill-dot"></i>AFTER THE RAIN<span class="eyebrow-sep"></span>雨后彩虹</p>
+        <h1 class="track-title" data-bind="title">听澜</h1>
+        <p class="track-sub"><span class="rb-tick"></span><span data-bind="artist">等待洛雪音乐</span><span class="meta-sep" data-bind="album-sep">·</span><span data-bind="album"></span><span class="rb-tick"></span></p>
+      </div>
+      <div class="lyric-window rb-lyrics" data-lyrics="rainbow">
+        <div class="lyric-line slot-m2"></div>
+        <div class="lyric-line slot-m1"></div>
+        <div class="lyric-line slot-0"></div>
+        <div class="lyric-trans"></div>
+        <div class="lyric-line slot-p1"></div>
+        <div class="lyric-line slot-p2"></div>
+      </div>
+      <div class="scene-progress rb-progress">
+        <div class="rb-pill">
+          <span class="time" data-bind="elapsed">00:00</span>
+          <div class="progress-track js-progress" role="slider" aria-label="播放进度"><div class="progress-fill"></div><i class="progress-knob"></i></div>
+          <span class="time" data-bind="duration">00:00</span>
+          <span class="rb-drop" aria-hidden="true"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 墨色极简 -->
+    <section class="scene scene-ink" data-scene="ink" aria-hidden="true">
+      <div class="ink-bg" aria-hidden="true"><i class="ink-grain"></i><i class="ink-wash w1"></i><i class="ink-wash w2"></i><i class="ink-edge"></i></div>
+      <div class="ink-sun" aria-hidden="true"></div>
+      <svg class="ink-birds" viewBox="0 0 190 70" aria-hidden="true">
+        <path d="M8 36 Q18 24 28 34 Q38 23 49 33"/><path d="M62 20 Q70 11 78 19 Q86 10 95 18"/><path d="M122 44 Q131 34 140 42 Q149 33 158 41"/>
+      </svg>
+      <canvas class="fx" data-fx="ink"></canvas>
+      <aside class="ink-side scene-content">
+        <div class="ink-title" data-bind="title">听澜</div>
+        <div class="ink-side-meta"><span data-bind="artist">等待洛雪音乐</span><i class="ink-side-sep" data-bind="album-sep"></i><span data-bind="album"></span></div>
+        <div class="ink-seal" aria-label="听澜"><span>听</span><span>澜</span></div>
+      </aside>
+      <div class="lyric-window ink-lyrics" data-lyrics="ink">
+        <div class="lyric-line slot-m2"></div>
+        <div class="lyric-line slot-m1"></div>
+        <div class="lyric-line slot-0"></div>
+        <div class="lyric-trans"></div>
+        <div class="lyric-line slot-p1"></div>
+        <div class="lyric-line slot-p2"></div>
+      </div>
+      <div class="scene-progress ink-progress">
+        <span class="time" data-bind="elapsed">00:00</span>
+        <div class="progress-track js-progress" role="slider" aria-label="播放进度"><div class="progress-fill"></div><i class="progress-knob"></i></div>
+        <span class="time" data-bind="duration">00:00</span>
+        <span class="ink-chop" aria-hidden="true">声</span>
+      </div>
+      <div class="ink-colophon" aria-hidden="true">山月入墨 · 声纹成诗</div>
+    </section>
+  </main>
+
+  <!-- ============================== 顶部栏 ============================== -->
+  <header class="topbar chrome" id="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M4 19c3.2-7 6.4-7 9.6 0s6.4 7 9.6 0 4-5 4.8-3.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="23.5" cy="9" r="2.2" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">听澜</span>
+      <span class="brand-sub">TINGLAN · LYRIC WALLPAPER</span>
+    </div>
+    <div class="top-actions">
+      <button class="status-pill" id="statusPill" type="button" title="连接状态">
+        <i class="status-dot"></i><span id="statusText">正在寻找洛雪音乐…</span>
+      </button>
+      <div class="control-cluster" id="controlCluster">
+        <button class="ctrl ctrl-style" id="btnStyle" type="button" title="切换壁纸样式">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 1.8-3.5 1.6 1.6 0 0 1 1.3-2.5H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><circle cx="7.8" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="10.2" cy="7.4" r="1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="7" r="1" fill="currentColor" stroke="none"/><circle cx="17.2" cy="10.2" r="1" fill="currentColor" stroke="none"/></svg>
+          <span id="styleLabel">星河流光</span>
+          <svg viewBox="0 0 24 24" class="ico ico-chev"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <span class="ctrl-divider"></span>
+        <button class="ctrl" type="button" data-action="prev" title="上一首（Ctrl+Alt+←）" aria-label="上一首">
+          <svg viewBox="0 0 24 24" class="ico ico-fill"><path d="M5 5h2.4v14H5zM20 6v12l-9.5-6z"/></svg>
+        </button>
+        <button class="ctrl ctrl-play" type="button" data-action="toggle" title="播放 / 暂停（Ctrl+Alt+Space）" aria-label="播放或暂停">
+          <svg viewBox="0 0 24 24" class="ico ico-fill ico-play"><path d="M8 5.2v13.6L19.5 12z"/></svg>
+          <svg viewBox="0 0 24 24" class="ico ico-fill ico-pause"><path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>
+        </button>
+        <button class="ctrl" type="button" data-action="next" title="下一首（Ctrl+Alt+→）" aria-label="下一首">
+          <svg viewBox="0 0 24 24" class="ico ico-fill"><path d="M16.6 5H19v14h-2.4zM4 6v12l9.5-6z"/></svg>
+        </button>
+        <span class="ctrl-divider"></span>
+        <button class="ctrl" id="btnLock" type="button" title="点击穿透：鼠标直接落到下面的窗口，壁纸仍留在最上层（Ctrl+Alt+T 解锁）" aria-label="点击穿透">
+          <svg viewBox="0 0 24 24" class="ico"><rect x="5" y="10.2" width="14" height="10" rx="2.4"/><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/><circle cx="12" cy="15.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button class="ctrl" id="btnDesktopLyric" type="button" title="洛雪桌面歌词：显示 / 隐藏" aria-label="洛雪桌面歌词开关" aria-pressed="false">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M4.6 5.2h14.8A1.6 1.6 0 0 1 21 6.8v7.9a1.6 1.6 0 0 1-1.6 1.6h-6.5L8.3 19.6v-3.3H4.6A1.6 1.6 0 0 1 3 14.7V6.8a1.6 1.6 0 0 1 1.6-1.6Z"/><path d="M7.4 8.8h9.2M7.4 12.1h6"/></svg>
+        </button>
+        <button class="ctrl" id="btnSettings" type="button" title="偏好设置" aria-label="偏好设置">
+          <svg viewBox="0 0 24 24" class="ico"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button class="ctrl" id="btnHide" type="button" title="隐藏到托盘（Esc 或 Ctrl+Alt+L 重新显示）" aria-label="隐藏到托盘">
+          <svg viewBox="0 0 24 24" class="ico"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c7 0 10 7 10 7a17.8 17.8 0 0 1-3.3 4.3M6.3 6.3A17.3 17.3 0 0 0 2 12s3 7 10 7c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 点击穿透提示 -->
+  <div class="lock-badge" id="lockBadge" aria-hidden="true">
+    <svg viewBox="0 0 24 24" class="ico"><rect x="5" y="10.2" width="14" height="10" rx="2.4"/><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/></svg>
+    <span>点击穿透中</span><i></i><span class="key-combo" id="lockKeys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>T</kbd></span><span>解锁</span>
+  </div>
+
+  <!-- 样式选择浮层 -->
+  <div class="popover style-popover chrome" id="stylePopover" hidden>
+    <div class="popover-head">
+      <div><b>选择壁纸样式</b><small>按心情换一张会唱歌的壁纸</small></div>
+      <button class="icon-btn" id="btnCloseStyle" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="style-list" id="styleList"></div>
+    <div class="popover-foot"><span class="key-combo" id="styleKeys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>S</kbd></span><span>快速切换下一套样式</span></div>
+  </div>
+
+  <!-- 设置浮层 -->
+  <div class="popover settings-popover chrome" id="settingsPopover" hidden>
+    <div class="popover-head">
+      <div><b>偏好设置</b><small>听澜 · 洛雪歌词壁纸</small></div>
+      <button class="icon-btn" id="btnCloseSettings" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="settings-body">
+      <section class="setting-block">
+        <div class="setting-label"><b>洛雪音乐连接</b><span class="setting-status" id="settingLxStatus">正在检测…</span></div>
+        <div class="port-row">
+          <label for="portInput">开放 API 端口</label>
+          <input id="portInput" type="number" inputmode="numeric" min="1024" max="65535" step="1" value="23330" autocomplete="off" spellcheck="false">
+          <button class="btn small" id="btnPortApply" type="button">应用并重连</button>
+        </div>
+        <p class="setting-hint" id="portError">在洛雪音乐「设置 → 开放 API」开启开关，端口保持默认 23330。</p>
+      </section>
+
+      <section class="setting-block">
+        <div class="setting-label"><b>洛雪桌面歌词</b><span class="setting-status" id="desktopLyricStatus">检测中…</span></div>
+        <label class="switch-row" for="swDesktopLyric">
+          <span><b>显示洛雪的桌面歌词</b><small>显示 / 隐藏洛雪音乐自带的桌面歌词悬浮窗</small></span>
+          <input type="checkbox" id="swDesktopLyric"><i class="switch"></i>
+        </label>
+      </section>
+
+      <section class="setting-block">
+        <div class="setting-label"><b>节奏与歌词</b><span></span></div>
+        <div class="range-row">
+          <label for="sensRange">律动灵敏度</label>
+          <input id="sensRange" type="range" min="0.4" max="1.8" step="0.05" value="1">
+          <span class="range-val" id="sensValue">1.00×</span>
+        </div>
+        <label class="switch-row" for="swTranslation">
+          <span><b>显示歌词翻译</b><small>洛雪提供翻译歌词时，显示在当前句下方</small></span>
+          <input type="checkbox" id="swTranslation" checked><i class="switch"></i>
+        </label>
+        <label class="switch-row" for="swAutoLaunch">
+          <span><b>开机自动启动</b><small>登录 Windows 后自动铺满主屏幕</small></span>
+          <input type="checkbox" id="swAutoLaunch"><i class="switch"></i>
+        </label>
+      </section>
+
+      <section class="setting-block">
+        <div class="setting-label"><b>快捷键</b><span>全局生效</span></div>
+        <div class="shortcut-list" id="shortcutList"></div>
+      </section>
+    </div>
+    <div class="popover-foot settings-foot">
+      <button class="btn ghost small" id="btnQuit" type="button">退出听澜</button>
+      <button class="btn small" id="btnDoneSettings" type="button">完成</button>
+    </div>
+  </div>
+
+  <!-- 连接引导 -->
+  <div class="onboarding" id="onboarding" hidden>
+    <div class="onboard-scrim"></div>
+    <div class="onboard-card" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+      <div class="onboard-top">
+        <span class="onboard-brand"><i class="brand-mark"><svg viewBox="0 0 32 32"><path d="M4 19c3.2-7 6.4-7 9.6 0s6.4 7 9.6 0 4-5 4.8-3.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="23.5" cy="9" r="2.2" fill="currentColor"/></svg></i>听澜</span>
+        <span class="onboard-kicker">TINGLAN · 洛雪歌词壁纸</span>
+      </div>
+      <h2 id="onboardTitle">把正在听的歌，<br><em>铺满整个屏幕。</em></h2>
+      <p class="onboard-desc">听澜通过洛雪音乐的「开放 API」，读取正在播放的歌名、逐字歌词与播放进度，再把旋律画成会呼吸的壁纸。不需要登录，也不会上传任何数据。</p>
+      <div class="onboard-steps">
+        <div class="ostep">
+          <span class="ostep-no">01</span>
+          <div class="ostep-text"><b>打开洛雪音乐</b><small>让它在后台播放一首歌</small></div>
+        </div>
+        <div class="ostep">
+          <span class="ostep-no">02</span>
+          <div class="ostep-text"><b>进入 设置 → 开放 API</b><small>不同版本可能在「高级设置」里</small></div>
+        </div>
+        <div class="ostep">
+          <span class="ostep-no">03</span>
+          <div class="ostep-text"><b>打开「开放 API」开关</b><small>端口保持 23330，不需要绑定局域网</small></div>
+        </div>
+      </div>
+      <div class="onboard-status" id="onboardStatus">
+        <i class="status-dot"></i>
+        <div><b id="onboardStatusText">正在等待洛雪音乐 · 127.0.0.1:23330</b><small id="onboardHint">开关打开后通常几秒内就会自动连上；也可以点「重新检测」。</small></div>
+      </div>
+      <div class="onboard-actions">
+        <button class="btn primary" id="btnRetry" type="button"><svg viewBox="0 0 24 24" class="ico"><path d="M20 11a8 8 0 1 0-2.3 6.1"/><path d="M20 5v6h-6"/></svg><span id="btnRetryLabel">重新检测</span></button>
+        <button class="btn ghost" id="btnDemo" type="button">先看演示 <span>→</span></button>
+      </div>
+      <p class="onboard-foot">已开启却连不上？请确认修改后点了「应用」或重启过洛雪音乐。也可以在右上角设置里修改端口。</p>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="js/lrc.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

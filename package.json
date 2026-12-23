@@ -1,0 +1,31 @@
+{
+  "name": "tinglan-lyric-wallpaper",
+  "productName": "听澜",
+  "version": "1.1.0",
+  "description": "听澜 · 把洛雪音乐正在播放的歌词与旋律，铺满整个桌面",
+  "main": "main.js",
+  "author": "TingLan",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "mock": "node scripts/mock-lx.js",
+    "test": "node --test test/*.test.js",
+    "live-test": "node scripts/live-test.js",
+    "check-live": "node scripts/live-check.js",
+    "icons": "node scripts/make-icons.js",
+    "capture": "node scripts/capture.js",
+    "build": "node scripts/build.js",
+    "lyric-test": "node scripts/lyric-test.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "45.8.2",
+    "png-to-ico": "^3.0.1",
+    "sharp": "^0.34.4"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
+  }
+}
