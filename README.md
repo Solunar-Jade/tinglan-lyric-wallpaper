@@ -24,8 +24,9 @@
 
 ## 一、直接运行（已打包的绿色版）
 
-> **v1.1.0 起请使用新目录**：`release\听澜-win32-x64-v1.1.0\听澜.exe`（包含洛雪桌面歌词开关）。  
-> 旧的 `release\听澜-win32-x64` 是 v1.0.0（没有该开关），可自行删除。
+> 仓库只包含源码：`release/`（打包产物）与 `node_modules/` 未提交到 Git。  
+> 绿色版由 `npm install && npm run build` 生成：`release\听澜-win32-x64-v1.1.0\听澜.exe`（包含洛雪桌面歌词开关）。  
+> 本地遗留的旧 `release\听澜-win32-x64` 是 v1.0.0（没有该开关），可自行删除。
 
 双击运行：
 
@@ -245,7 +246,7 @@ tinglan-lyric-wallpaper/
 │  └─ build.js              打包绿色版（release/听澜-win32-x64-v<版本>）
 ├─ docs/                    README 预览截图
 ├─ test/                    node:test 单元测试（lrc / lx-bridge / desktop-lyric）
-└─ release/
+└─ release/                 （本地构建产物，未提交 Git）
    ├─ 听澜-win32-x64-v1.1.0/ 当前版本打包产物（听澜.exe + 使用说明.txt）
    └─ 听澜-win32-x64/       旧版 v1.0.0 打包产物（已被新目录取代，可删除）
 ```
