@@ -51,11 +51,22 @@ const ICON_PNG = path.join(ROOT, 'src', 'assets', 'icon.png');
 const TRAY_PNG = path.join(ROOT, 'src', 'assets', 'tray.png');
 
 const STYLES = [
-  { id: 'starlight', name: '星河流光', hint: '深空星环 · 声纹随节拍呼吸' },
-  { id: 'cyber', name: '赛博霓虹', hint: '午夜网格 · 全息声波核心' },
-  { id: 'cozy', name: '温馨小屋', hint: '雪夜窗景 · 暖灯与猫' },
-  { id: 'rainbow', name: '雨后彩虹', hint: '晴空流光 · 彩虹丝绸' },
-  { id: 'ink', name: '墨色极简', hint: '水墨远山 · 朱印落款' },
+  { id: 'starlight', name: '星河流光', hint: '深空星环 · 声纹随吐字呼吸', group: '星与夜' },
+  { id: 'mirrorlake', name: '镜湖星河', hint: '银河垂落 · 湖面倒映整片星空', group: '星与夜' },
+  { id: 'startrail', name: '星轨长夜', hint: '长曝光星轨 · 极星为轴缓缓旋转', group: '星与夜' },
+  { id: 'firefly', name: '萤火之森', hint: '夏夜林间 · 流萤随吐字明灭', group: '星与夜' },
+  { id: 'aurora', name: '极光冰原', hint: '极夜帘幕 · 冰原小木屋的暖窗', group: '星与夜' },
+  { id: 'sunsetcity', name: '落日城市', hint: '橙粉晚霞 · 楼宇剪影与归家车灯', group: '星与夜' },
+  { id: 'cyber', name: '赛博霓虹', hint: '午夜网格 · 全息声波核心', group: '光与声' },
+  { id: 'sonar', name: '深海声呐', hint: '深海扫描 · 声呐回波随歌起伏', group: '光与声' },
+  { id: 'jelly', name: '荧光水母', hint: '深蓝浮游 · 发光伞盖与长触须', group: '光与声' },
+  { id: 'cozy', name: '温馨小屋', hint: '雪夜窗景 · 暖灯与猫', group: '小屋与窗' },
+  { id: 'garden', name: '花房午后', hint: '玻璃花房 · 光束微尘、蝴蝶与橘猫', group: '小屋与窗' },
+  { id: 'retro', name: '复古客厅', hint: '落日百叶窗 · 黑胶与熔岩灯的暖客厅', group: '小屋与窗' },
+  { id: 'study', name: '雨夜书房', hint: '雨夜窗台 · 台灯热茶与睡猫', group: '小屋与窗' },
+  { id: 'rainbow', name: '雨后彩虹', hint: '晴空流光 · 彩虹丝绸', group: '晴与墨' },
+  { id: 'mist', name: '远山淡影', hint: '水墨远山 · 孤舟、飞鸟与流动雾带', group: '晴与墨' },
+  { id: 'ink', name: '墨色极简', hint: '水墨远山 · 朱印落款', group: '晴与墨' },
 ];
 const STYLE_IDS = STYLES.map((s) => s.id);
 
@@ -960,6 +971,17 @@ async function runCapture() {
       { style: 'cozy', file: '03-cozy.png', progress: 27.6 },
       { style: 'rainbow', file: '04-rainbow.png', progress: 31.2 },
       { style: 'ink', file: '05-ink.png', progress: 34.4 },
+      { style: 'mirrorlake', file: '11-mirrorlake.png', progress: 36.8 },
+      { style: 'startrail', file: '12-startrail.png', progress: 41.8 },
+      { style: 'firefly', file: '13-firefly.png', progress: 34.2 },
+      { style: 'aurora', file: '14-aurora.png', progress: 43.6 },
+      { style: 'sonar', file: '15-sonar.png', progress: 33.6 },
+      { style: 'jelly', file: '16-jelly.png', progress: 31.8 },
+      { style: 'garden', file: '17-garden.png', progress: 33.6 },
+      { style: 'mist', file: '18-mist.png', progress: 37.4 },
+      { style: 'sunsetcity', file: '19-sunsetcity.png', progress: 33.2 },
+      { style: 'retro', file: '20-retro.png', progress: 36.4 },
+      { style: 'study', file: '21-study.png', progress: 37.0 },
     ];
 
     for (const spec of liveSpecs) {

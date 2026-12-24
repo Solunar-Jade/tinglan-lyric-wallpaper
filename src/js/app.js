@@ -18,11 +18,22 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ESC_MAP[c]);
 
   const STYLES = [
-    { id: 'starlight', name: '星河流光', hint: '深空星环 · 声纹随节拍呼吸' },
-    { id: 'cyber', name: '赛博霓虹', hint: '午夜网格 · 全息声波核心' },
-    { id: 'cozy', name: '温馨小屋', hint: '雪夜窗景 · 暖灯与猫' },
-    { id: 'rainbow', name: '雨后彩虹', hint: '晴空流光 · 彩虹丝绸' },
-    { id: 'ink', name: '墨色极简', hint: '水墨远山 · 朱印落款' },
+    { id: 'starlight', name: '星河流光', hint: '深空星环 · 声纹随吐字呼吸', group: '星与夜' },
+    { id: 'mirrorlake', name: '镜湖星河', hint: '银河垂落 · 湖面倒映整片星空', group: '星与夜' },
+    { id: 'startrail', name: '星轨长夜', hint: '长曝光星轨 · 极星为轴缓缓旋转', group: '星与夜' },
+    { id: 'firefly', name: '萤火之森', hint: '夏夜林间 · 流萤随吐字明灭', group: '星与夜' },
+    { id: 'aurora', name: '极光冰原', hint: '极夜帘幕 · 冰原小木屋的暖窗', group: '星与夜' },
+    { id: 'sunsetcity', name: '落日城市', hint: '橙粉晚霞 · 楼宇剪影与归家车灯', group: '星与夜' },
+    { id: 'cyber', name: '赛博霓虹', hint: '午夜网格 · 全息声波核心', group: '光与声' },
+    { id: 'sonar', name: '深海声呐', hint: '深海扫描 · 声呐回波随歌起伏', group: '光与声' },
+    { id: 'jelly', name: '荧光水母', hint: '深蓝浮游 · 发光伞盖与长触须', group: '光与声' },
+    { id: 'cozy', name: '温馨小屋', hint: '雪夜窗景 · 暖灯与猫', group: '小屋与窗' },
+    { id: 'garden', name: '花房午后', hint: '玻璃花房 · 光束微尘、蝴蝶与橘猫', group: '小屋与窗' },
+    { id: 'retro', name: '复古客厅', hint: '落日百叶窗 · 黑胶与熔岩灯的暖客厅', group: '小屋与窗' },
+    { id: 'study', name: '雨夜书房', hint: '雨夜窗台 · 台灯热茶与睡猫', group: '小屋与窗' },
+    { id: 'rainbow', name: '雨后彩虹', hint: '晴空流光 · 彩虹丝绸', group: '晴与墨' },
+    { id: 'mist', name: '远山淡影', hint: '水墨远山 · 孤舟、飞鸟与流动雾带', group: '晴与墨' },
+    { id: 'ink', name: '墨色极简', hint: '水墨远山 · 朱印落款', group: '晴与墨' },
   ];
   const STYLE_IDS = STYLES.map((s) => s.id);
   const STYLE_NAME = Object.fromEntries(STYLES.map((s) => [s.id, s.name]));
@@ -84,9 +95,20 @@
   // 按视觉宽度（汉字=1）给每个样式预留的字号收缩上限
   const LYRIC_CFG = {
     starlight: { activeCap: 21, neighborCap: 36, transCap: 46 },
+    mirrorlake: { activeCap: 20.5, neighborCap: 35, transCap: 44 },
+    startrail: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
+    firefly: { activeCap: 15.6, neighborCap: 31, transCap: 37 },
+    aurora: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
+    sunsetcity: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
     cyber: { activeCap: 15, neighborCap: 31, transCap: 33 },
+    sonar: { activeCap: 15, neighborCap: 30, transCap: 35 },
+    jelly: { activeCap: 15.8, neighborCap: 31, transCap: 37 },
     cozy: { activeCap: 15.8, neighborCap: 31, transCap: 38 },
+    garden: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
+    retro: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
+    study: { activeCap: 15.4, neighborCap: 30.5, transCap: 36 },
     rainbow: { activeCap: 20.5, neighborCap: 37, transCap: 44 },
+    mist: { activeCap: 15.8, neighborCap: 31, transCap: 38 },
     ink: { activeCap: 15.2, neighborCap: 29, transCap: 34 },
   };
 
@@ -279,14 +301,22 @@
   }
 
   function buildStyleList() {
-    dom.styleList.innerHTML = STYLES.map(
-      (s) =>
-        `<button class="style-item" type="button" role="menuitemradio" aria-checked="false" data-style-id="${s.id}">` +
-        `<span class="swatch swatch-${s.id}" aria-hidden="true"></span>` +
-        `<span class="sw-item-text"><b>${esc(s.name)}</b><small>${esc(s.hint)}</small></span>` +
-        `<svg viewBox="0 0 24 24" class="ico sw-check" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 6.8"/></svg>` +
-        `</button>`,
-    ).join('');
+    const itemOf = (s) =>
+      `<button class="style-item" type="button" role="menuitemradio" aria-checked="false" data-style-id="${s.id}">` +
+      `<span class="swatch swatch-${s.id}" aria-hidden="true"></span>` +
+      `<span class="sw-item-text"><b>${esc(s.name)}</b><small>${esc(s.hint)}</small></span>` +
+      `<svg viewBox="0 0 24 24" class="ico sw-check" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 6.8"/></svg>` +
+      `</button>`;
+    let html = '';
+    let group = '';
+    for (const s of STYLES) {
+      if (s.group && s.group !== group) {
+        group = s.group;
+        html += `<div class="style-group" role="presentation">${esc(group)}</div>`;
+      }
+      html += itemOf(s);
+    }
+    dom.styleList.innerHTML = html;
     $$('.style-item', dom.styleList).forEach((btn) => {
       btn.addEventListener('click', () => applyStyle(btn.dataset.styleId, { persist: true }));
     });
@@ -553,6 +583,7 @@
     const info = karaokeInfo();
     if (!info) return;
     if (!force && slot.__on === info.on && slot.__sing === info.sing) return;
+    const prevSing = slot.__sing;
     slot.__on = info.on;
     slot.__sing = info.sing;
     const spans = slot.__spans;
@@ -560,6 +591,20 @@
       const c = spans[i];
       c.classList.toggle('on', i < info.on);
       c.classList.toggle('is-singing', i === info.sing);
+    }
+    // 逐字歌词（洛雪 lxlyric）里每个字真正开唱时，给节奏引擎一个真实的“吐字”脉冲；
+    // 普通 LRC 的逐字时间是均分出来的假时间，不触发，避免又变成机械的打点。
+    if (!force && engine && info.sing >= 0 && info.sing !== prevSing && prevSing !== -2) {
+      const line = state.lines[state.activeIndex];
+      const seg = line && line.wordLevel && line.segments ? line.segments[info.sing] : null;
+      if (seg) {
+        const txt = String(seg.text == null ? '' : seg.text);
+        // 标点与空白不发声
+        if (/[^\s，。！？、；：,.!?;:…—\-'"“”‘’()（）《》〈〉【】\[\]]/.test(txt)) {
+          const dur = Number(seg.dur) || 0.2;
+          engine.onSyllable(clamp(0.58 + 0.34 * Math.min(1.2, dur / 0.42), 0.45, 0.98));
+        }
+      }
     }
   }
 
