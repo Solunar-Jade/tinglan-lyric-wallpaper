@@ -9,9 +9,38 @@
 
 const path = require('path');
 const fs = require('fs');
+const { spawnSync } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
 const pkg = require(path.join(root, 'package.json'));
+
+/** 更新桌面快捷方式：删除旧版听澜快捷方式，创建指向本次产物的「听澜.lnk」 */
+function updateDesktopShortcut(exePath) {
+  if (process.env.TL_NO_DESKTOP_SHORTCUT === '1') return true;
+  if (!fs.existsSync(exePath)) return false;
+  let electronBin = '';
+  try {
+    electronBin = require('electron');
+  } catch (_) {
+    electronBin = '';
+  }
+  if (!electronBin || !fs.existsSync(electronBin)) {
+    console.warn('[build] 未找到 Electron 运行时，跳过桌面快捷方式更新');
+    return false;
+  }
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const res = spawnSync(electronBin, [path.join(root, 'scripts', 'make-shortcut.js'), exePath], {
+    env,
+    stdio: 'inherit',
+    windowsHide: true,
+  });
+  if (res.status !== 0) {
+    console.warn(`[build] 桌面快捷方式更新失败（退出码 ${res.status}），不影响程序使用`);
+    return false;
+  }
+  return true;
+}
 
 const USAGE_TEXT = [
   '听澜 · 洛雪歌词壁纸  使用说明',
@@ -27,11 +56,17 @@ const USAGE_TEXT = [
   '   洛雪之后才打开也能自动连上，无需重启听澜。',
   '',
   '【日常操作】',
-  '· 鼠标移入画面，顶部出现控制条：样式选择 / 上一首 / 播放暂停 / 下一首 / 点击穿透 / 洛雪桌面歌词 / 设置 / 隐藏',
+  '· 鼠标移入画面，顶部出现控制条：样式选择 / 上一首 / 播放暂停 / 下一首 / 播放方式 / 点击穿透 / 洛雪桌面歌词 / 设置 / 隐藏',
   '· 点击底部进度条：跳转到对应时间',
   '· 空格：播放/暂停     ← →：上一首/下一首     Esc：关闭浮层 / 隐藏到托盘',
-  '· 托盘图标：单击显示或隐藏；右键切换样式、点击穿透、洛雪桌面歌词、开机自启、退出',
+  '· 托盘图标：单击显示或隐藏；右键切换样式、点击穿透、洛雪桌面歌词、播放方式、开机自启、退出',
   '· 再次双击 听澜.exe：把隐藏或处于穿透状态的壁纸找回来并解锁',
+  '',
+  '【切换播放方式】点击控制条的播放方式按钮（上一首 / 下一首右侧的循环或随机图标）：',
+  '· 可选：列表循环 / 随机播放 / 顺序播放 / 单曲循环 / 播完即停；托盘菜单里也可以切换。',
+  '· 切换的是洛雪音乐自己的切歌方式，不重启洛雪、不打断播放；界面按钮图标会跟着当前方式变化。',
+  '· 若洛雪主窗口已最小化，听澜会在后台临时还原它完成切换再最小化回去，通常看不到闪烁。',
+  '· 如果提示未检测到洛雪，请先打开洛雪音乐；仅 Windows 支持该功能。',
   '',
   '【洛雪桌面歌词】自动跟随听澜（默认行为）：',
   '· 听澜壁纸显示时，自动隐藏洛雪音乐自带的桌面歌词悬浮窗（不是听澜壁纸里的歌词）；',
@@ -213,6 +248,7 @@ async function main() {
     console.log(`[build] 目录：${appPath}`);
     console.log(`[build] 可执行文件：${exePath}${fs.existsSync(exePath) ? '' : '（未找到同名 exe，请检查输出目录）'}`);
     console.log(`[build] 体积：${(stat.total / 1024 / 1024).toFixed(1)} MB，共 ${stat.count} 个文件`);
+    if (fs.existsSync(exePath)) updateDesktopShortcut(exePath);
   }
 }
 

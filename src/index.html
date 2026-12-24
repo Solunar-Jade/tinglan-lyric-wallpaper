@@ -351,6 +351,9 @@
         <button class="ctrl" type="button" data-action="next" title="下一首（Ctrl+Alt+→）" aria-label="下一首">
           <svg viewBox="0 0 24 24" class="ico ico-fill"><path d="M16.6 5H19v14h-2.4zM4 6v12l9.5-6z"/></svg>
         </button>
+        <button class="ctrl ctrl-mode" id="btnPlayMode" type="button" title="播放方式：列表循环" aria-label="播放方式" aria-haspopup="true" aria-expanded="false">
+          <span class="ico-slot" id="btnPlayModeIcon" aria-hidden="true"></span>
+        </button>
         <span class="ctrl-divider"></span>
         <button class="ctrl" id="btnLock" type="button" title="点击穿透：鼠标直接落到下面的窗口，壁纸仍留在最上层（Ctrl+Alt+T 解锁）" aria-label="点击穿透">
           <svg viewBox="0 0 24 24" class="ico"><rect x="5" y="10.2" width="14" height="10" rx="2.4"/><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6"/><circle cx="12" cy="15.2" r="1.2" fill="currentColor" stroke="none"/></svg>
@@ -382,6 +385,16 @@
     </div>
     <div class="style-list" id="styleList"></div>
     <div class="popover-foot"><span class="key-combo" id="styleKeys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>S</kbd></span><span>快速切换下一套样式</span></div>
+  </div>
+
+  <!-- 播放方式浮层 -->
+  <div class="popover playmode-popover chrome" id="playModePopover" hidden>
+    <div class="popover-head">
+      <div><b>歌曲播放方式</b><small>切换洛雪音乐的切歌方式，立即生效</small></div>
+      <button class="icon-btn" id="btnClosePlayMode" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" class="ico"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="style-list" id="playModeList" role="radiogroup" aria-label="歌曲播放方式"></div>
+    <div class="playmode-foot" id="playModeStatus">当前：读取中…</div>
   </div>
 
   <!-- 设置浮层 -->

@@ -8,6 +8,7 @@ const flags = {
   capture,
   demo: capture || process.env.TL_FORCE_DEMO === '1' || process.argv.includes('--demo'),
   lyricTest: !!process.env.TL_CAPTURE_DIR && process.env.TL_LYRIC_TEST === '1',
+  playModeTest: !!process.env.TL_CAPTURE_DIR && process.env.TL_PLAY_MODE_TEST === '1',
   platform: process.platform,
 };
 
@@ -33,6 +34,7 @@ contextBridge.exposeInMainWorld('tl', {
   onWindowState: (cb) => subscribe('window:state', cb),
   onClickThrough: (cb) => subscribe('window:click-through', cb),
   onDesktopLyricState: (cb) => subscribe('desktop-lyric:state', cb),
+  onPlayModeState: (cb) => subscribe('play-mode:state', cb),
 
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
@@ -48,6 +50,8 @@ contextBridge.exposeInMainWorld('tl', {
   getDesktopLyric: () => ipcRenderer.invoke('desktop-lyric:get'),
   setDesktopLyric: (visible) => ipcRenderer.invoke('desktop-lyric:set', !!visible),
   toggleDesktopLyric: () => ipcRenderer.invoke('desktop-lyric:toggle'),
+  getPlayMode: () => ipcRenderer.invoke('play-mode:get'),
+  setPlayMode: (mode) => ipcRenderer.invoke('play-mode:set', String(mode == null ? '' : mode)),
   setTrayTip: (tip) => ipcRenderer.send('app:tray-tip', tip),
   quit: () => ipcRenderer.send('app:quit'),
 });

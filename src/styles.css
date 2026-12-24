@@ -1942,3 +1942,34 @@ html.is-capture body { cursor: none; }
 }
 .ctrl.is-on:hover { background: var(--chrome-play-hover); opacity: 1; }
 .switch-row input:disabled + .switch { opacity: .45; }
+
+/* 洛雪播放方式（控制条按钮 + 浮层） */
+.ctrl.is-active { background: var(--chrome-hover); opacity: 1; }
+.ctrl .ico-slot { display: inline-flex; width: 19px; height: 19px; align-items: center; justify-content: center; }
+.ctrl .ico-slot .ico { width: 19px; height: 19px; }
+svg.ico.mode-svg { fill: currentColor; stroke: none; }
+.playmode-popover { width: min(344px, 92vw); }
+.playmode-ico {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--chrome-hover);
+  box-shadow: inset 0 0 0 1px var(--pop-border);
+  color: var(--chrome-pop-fg);
+}
+.playmode-ico .ico { width: 22px; height: 22px; }
+.playmode-item:disabled { opacity: .5; cursor: default; }
+.playmode-item:disabled:hover { background: transparent; }
+.playmode-item.is-current:disabled:hover { background: var(--chrome-hover); }
+.playmode-foot {
+  margin-top: 12px;
+  padding: 11px 4px 0;
+  border-top: 1px solid var(--pop-border);
+  font-size: 11.5px;
+  letter-spacing: .03em;
+  color: var(--pop-muted);
+}
+.playmode-foot.is-warn { color: #d98a2e; }

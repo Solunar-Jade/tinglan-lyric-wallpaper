@@ -27,6 +27,60 @@
   const STYLE_IDS = STYLES.map((s) => s.id);
   const STYLE_NAME = Object.fromEntries(STYLES.map((s) => [s.id, s.name]));
 
+  // 洛雪音乐的 5 种播放方式（图标与顺序对齐洛雪自己的播放方式浮层）
+  const PLAY_MODES = [
+    {
+      id: 'listLoop',
+      label: '列表循环',
+      hint: '列表播完后回到开头继续播放',
+      vbox: 24,
+      paths: ['M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z'],
+    },
+    {
+      id: 'random',
+      label: '随机播放',
+      hint: '从播放列表里随机挑选下一首',
+      vbox: 24,
+      paths: [
+        'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
+      ],
+    },
+    {
+      id: 'list',
+      label: '顺序播放',
+      hint: '按列表顺序一首首往下播',
+      vbox: 32,
+      paths: [
+        'M5.221 12.905h18.571v3.095h-18.571zM5.221 6.714h18.571v3.095h-18.571zM5.221 19.095h12.381v3.095h-12.381zM20.697 19.095v9.286l7.738-4.643z',
+      ],
+    },
+    {
+      id: 'singleLoop',
+      label: '单曲循环',
+      hint: '当前这一首循环播放',
+      vbox: 24,
+      paths: ['M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z'],
+    },
+    {
+      id: 'none',
+      label: '播完即停',
+      hint: '当前歌曲播完就停，不再自动切歌',
+      vbox: 32,
+      paths: [
+        'M26.75 6.683v17.738h-3.762v-9.496c0-1.433 0-2.15 0-2.508s-0.179-0.537-0.538-0.717c-0.179-0.179-0.896-0.179-1.792-0.179h-0.358v-1.971c1.792-0.537 3.225-1.433 4.121-2.867h2.329z',
+        'M5.25 26.75l15.229-10.75-15.229-10.75z',
+      ],
+    },
+  ];
+  const PLAY_MODE_IDS = PLAY_MODES.map((m) => m.id);
+  const PLAY_MODE_MAP = Object.fromEntries(PLAY_MODES.map((m) => [m.id, m]));
+
+  function playModeIcon(mode) {
+    const m = PLAY_MODE_MAP[mode] || PLAY_MODES[0];
+    const paths = m.paths.map((d) => `<path d="${d}"/>`).join('');
+    return `<svg class="ico mode-svg" viewBox="0 0 ${m.vbox} ${m.vbox}" aria-hidden="true">${paths}</svg>`;
+  }
+
   // 按视觉宽度（汉字=1）给每个样式预留的字号收缩上限
   const LYRIC_CFG = {
     starlight: { activeCap: 21, neighborCap: 36, transCap: 46 },
@@ -56,6 +110,7 @@
     mode: 'boot', // boot | preview | demo | live
     capture: false,
     lyricTest: false,
+    playModeTest: false,
     forceDemo: false,
     onboardingOpen: false,
     onboardingBusy: false,
@@ -64,6 +119,8 @@
     clickThrough: false,
     desktopLyric: { supported: true, found: false, visible: false },
     desktopLyricBusy: false,
+    playMode: { supported: true, found: false, configOk: false, mode: '' },
+    playModeBusy: false,
     visible: true,
     liveConnected: false,
     status: 'stoped',
@@ -120,9 +177,14 @@
     dom.btnStyle = $('#btnStyle');
     dom.btnLock = $('#btnLock');
     dom.btnDesktopLyric = $('#btnDesktopLyric');
+    dom.btnPlayMode = $('#btnPlayMode');
+    dom.btnPlayModeIcon = $('#btnPlayModeIcon');
     dom.btnSettings = $('#btnSettings');
     dom.btnHide = $('#btnHide');
     dom.stylePopover = $('#stylePopover');
+    dom.playModePopover = $('#playModePopover');
+    dom.playModeList = $('#playModeList');
+    dom.playModeStatus = $('#playModeStatus');
     dom.settingsPopover = $('#settingsPopover');
     dom.statusPill = $('#statusPill');
     dom.statusText = $('#statusText');
@@ -1159,6 +1221,150 @@
     return runDesktopLyricAction(() => tl.setDesktopLyric(!!wanted));
   }
 
+  /* ====================================================================== */
+  /* 洛雪播放方式（列表循环 / 随机播放 / 顺序播放 / 单曲循环 / 播完即停）    */
+  /* ====================================================================== */
+
+  function buildPlayModeList() {
+    if (!dom.playModeList) return;
+    dom.playModeList.innerHTML = PLAY_MODES.map(
+      (m) =>
+        `<button class="style-item playmode-item" type="button" role="radio" aria-checked="false" data-playmode-option="${m.id}">` +
+        `<span class="playmode-ico" aria-hidden="true">${playModeIcon(m.id)}</span>` +
+        `<span class="sw-item-text"><b>${esc(m.label)}</b><small>${esc(m.hint)}</small></span>` +
+        `<svg viewBox="0 0 24 24" class="ico sw-check" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` +
+        `</button>`,
+    ).join('');
+    $$('[data-playmode-option]', dom.playModeList).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setPlayModeWanted(btn.dataset.playmodeOption);
+      });
+    });
+  }
+
+  function applyPlayModeUI(info) {
+    const src = info || {};
+    const supported = src.supported !== false;
+    const configOk = supported && src.configOk !== false;
+    const next = {
+      supported,
+      configOk,
+      found: configOk && !!src.found,
+      mode: supported && PLAY_MODE_IDS.includes(src.mode) ? src.mode : '',
+    };
+    state.playMode = next;
+    const mode = next.mode;
+    const label = mode ? PLAY_MODE_MAP[mode].label : '';
+    const iconMode = mode || 'listLoop';
+    dom.app.dataset.playmode = iconMode;
+    if (dom.btnPlayModeIcon && dom.btnPlayModeIcon.dataset.mode !== iconMode) {
+      dom.btnPlayModeIcon.dataset.mode = iconMode;
+      dom.btnPlayModeIcon.innerHTML = playModeIcon(iconMode);
+    }
+    if (dom.btnPlayMode) {
+      const tip = !next.supported
+        ? '当前系统不支持切换洛雪播放方式'
+        : !next.configOk
+          ? '未找到洛雪音乐的配置文件'
+          : !next.found
+            ? '未检测到洛雪音乐主窗口 · 请先打开洛雪'
+            : `播放方式：${label}（点击切换）`;
+      dom.btnPlayMode.title = tip;
+      dom.btnPlayMode.setAttribute('aria-label', `播放方式：${label || '未知'}`);
+    }
+    const actionable = next.supported && next.configOk && next.found && !state.playModeBusy;
+    if (dom.playModeList) {
+      $$('[data-playmode-option]', dom.playModeList).forEach((btn) => {
+        const current = btn.dataset.playmodeOption === mode;
+        btn.classList.toggle('is-current', current);
+        btn.setAttribute('aria-checked', current ? 'true' : 'false');
+        btn.disabled = !actionable;
+      });
+    }
+    if (dom.playModeStatus) {
+      let text = '当前：读取中…';
+      let warn = false;
+      if (!next.supported) {
+        text = '当前系统不支持切换洛雪播放方式';
+        warn = true;
+      } else if (!next.configOk) {
+        text = '未找到洛雪音乐的配置文件 · 请确认已安装并运行过洛雪音乐';
+        warn = true;
+      } else if (!next.found) {
+        text = `当前：${label || '未知'} · 未检测到洛雪音乐主窗口，请先打开洛雪`;
+        warn = true;
+      } else if (state.playModeBusy) {
+        text = '正在切换播放方式…';
+      } else {
+        text = `当前：${label || '未知'} · 点击选项立即切换`;
+      }
+      dom.playModeStatus.textContent = text;
+      dom.playModeStatus.classList.toggle('is-warn', warn);
+    }
+  }
+
+  function refreshPlayMode() {
+    if ((state.capture && !state.playModeTest) || typeof tl.getPlayMode !== 'function') {
+      return Promise.resolve(state.playMode);
+    }
+    return tl
+      .getPlayMode()
+      .then((st) => {
+        if (st) applyPlayModeUI(st);
+        return state.playMode;
+      })
+      .catch(() => state.playMode);
+  }
+
+  function playModeErrorText(reason) {
+    if (reason === 'not-found' || reason === 'window-not-found') return '未检测到洛雪音乐主窗口 · 请先打开洛雪音乐';
+    if (reason === 'config-unreadable') return '读取洛雪配置失败 · 请确认洛雪音乐已安装并运行过';
+    if (reason === 'unsupported') return '当前系统不支持切换洛雪播放方式';
+    if (reason === 'window-too-small' || reason === 'window-not-ready') return '洛雪音乐窗口状态异常，暂时无法切换播放方式';
+    if (reason === 'invalid-mode') return '不支持的播放方式';
+    return '切换洛雪播放方式失败，请稍后重试';
+  }
+
+  async function runPlayModeAction(mode) {
+    if (state.capture && !state.playModeTest) {
+      applyPlayModeUI(state.playMode);
+      return;
+    }
+    if (state.playModeBusy) return;
+    const wanted = PLAY_MODE_IDS.includes(mode) ? mode : '';
+    if (!wanted || typeof tl.setPlayMode !== 'function') return;
+    if (state.playMode.mode === wanted) {
+      closePanels();
+      resetChromeIdle(2600);
+      return;
+    }
+    state.playModeBusy = true;
+    applyPlayModeUI(state.playMode);
+    try {
+      const res = await tl.setPlayMode(wanted);
+      if (res && res.state) applyPlayModeUI(res.state);
+      if (res && res.ok) {
+        const nowMode = res.state && res.state.mode ? res.state.mode : wanted;
+        showToast(`播放方式 · ${PLAY_MODE_MAP[nowMode] ? PLAY_MODE_MAP[nowMode].label : PLAY_MODE_MAP[wanted].label}`, 1900);
+        closePanels();
+        resetChromeIdle(2800);
+      } else {
+        showToast(playModeErrorText(res && res.reason), 3200);
+        await refreshPlayMode();
+      }
+    } catch (_) {
+      showToast('切换洛雪播放方式失败，请稍后重试', 2600);
+      await refreshPlayMode();
+    } finally {
+      state.playModeBusy = false;
+      applyPlayModeUI(state.playMode);
+    }
+  }
+
+  function setPlayModeWanted(mode) {
+    return runPlayModeAction(mode);
+  }
+
   function handleLxStatusWrapper(st) {
     handleLxStatus(st).catch((err) => console.warn('[听澜] 状态处理失败', err));
   }
@@ -1202,17 +1408,24 @@
   /* ====================================================================== */
 
   function openPanel(name) {
-    if (!['style', 'settings'].includes(name)) return;
+    if (!['style', 'settings', 'playmode'].includes(name)) return;
     state.panel = name;
     dom.stylePopover.hidden = name !== 'style';
     dom.settingsPopover.hidden = name !== 'settings';
+    if (dom.playModePopover) dom.playModePopover.hidden = name !== 'playmode';
     dom.btnStyle.classList.toggle('is-active', name === 'style');
     dom.btnSettings.classList.toggle('is-active', name === 'settings');
+    if (dom.btnPlayMode) dom.btnPlayMode.classList.toggle('is-active', name === 'playmode');
     dom.btnStyle.setAttribute('aria-expanded', name === 'style' ? 'true' : 'false');
     dom.btnSettings.setAttribute('aria-expanded', name === 'settings' ? 'true' : 'false');
+    if (dom.btnPlayMode) dom.btnPlayMode.setAttribute('aria-expanded', name === 'playmode' ? 'true' : 'false');
     if (name === 'settings') {
       populateSettings();
       refreshDesktopLyric();
+    }
+    if (name === 'playmode') {
+      applyPlayModeUI(state.playMode);
+      refreshPlayMode();
     }
     if (!state.capture) {
       dom.app.classList.remove('chrome-idle');
@@ -1224,6 +1437,7 @@
     state.panel = null;
     if (dom.stylePopover) dom.stylePopover.hidden = true;
     if (dom.settingsPopover) dom.settingsPopover.hidden = true;
+    if (dom.playModePopover) dom.playModePopover.hidden = true;
     if (dom.btnStyle) {
       dom.btnStyle.classList.remove('is-active');
       dom.btnStyle.setAttribute('aria-expanded', 'false');
@@ -1231,6 +1445,10 @@
     if (dom.btnSettings) {
       dom.btnSettings.classList.remove('is-active');
       dom.btnSettings.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.btnPlayMode) {
+      dom.btnPlayMode.classList.remove('is-active');
+      dom.btnPlayMode.setAttribute('aria-expanded', 'false');
     }
   }
 
@@ -1708,8 +1926,9 @@
     const options = opts || {};
     state.captureFrozen = true;
     state.captureProgress = Number.isFinite(Number(options.progress)) ? Number(options.progress) : demoCaptureAt(style);
-    // 截图模式下用固定状态展示洛雪桌面歌词开关（不触碰真实洛雪窗口）
+    // 截图模式下用固定状态展示洛雪桌面歌词开关与播放方式（不触碰真实洛雪）
     applyDesktopLyricUI({ supported: true, found: true, visible: !!options.desktopLyric });
+    applyPlayModeUI({ supported: true, found: true, mode: options.playMode || 'listLoop', configOk: true });
 
     closePanels();
     dom.app.classList.remove('is-onboarding', 'chrome-idle');
@@ -1729,11 +1948,12 @@
 
     const chrome = !!options.chrome;
     setCaptureChrome(chrome);
-    if (options.panel === 'style' || options.panel === 'settings') {
+    if (options.panel === 'style' || options.panel === 'settings' || options.panel === 'playmode') {
       openPanel(options.panel);
     } else {
       dom.stylePopover.hidden = true;
       dom.settingsPopover.hidden = true;
+      if (dom.playModePopover) dom.playModePopover.hidden = true;
     }
 
     if (options.onboarding) {
@@ -1790,9 +2010,12 @@
 
     dom.btnStyle.addEventListener('click', () => togglePanel('style'));
     dom.btnSettings.addEventListener('click', () => togglePanel('settings'));
+    if (dom.btnPlayMode) dom.btnPlayMode.addEventListener('click', () => togglePanel('playmode'));
     $('#btnCloseStyle').addEventListener('click', () => { closePanels(); resetChromeIdle(); });
     $('#btnCloseSettings').addEventListener('click', () => { closePanels(); resetChromeIdle(); });
     $('#btnDoneSettings').addEventListener('click', () => { closePanels(); resetChromeIdle(); });
+    const btnClosePlayMode = $('#btnClosePlayMode');
+    if (btnClosePlayMode) btnClosePlayMode.addEventListener('click', () => { closePanels(); resetChromeIdle(); });
     dom.btnLock.addEventListener('click', () => {
       if (state.capture) return;
       tl.setClickThrough(true).catch(() => {});
@@ -1828,7 +2051,12 @@
     document.addEventListener('pointerdown', (e) => {
       if (!state.panel) return;
       const t = e.target;
-      if (t.closest && (t.closest('.popover') || t.closest('#btnStyle') || t.closest('#btnSettings'))) return;
+      if (
+        t.closest &&
+        (t.closest('.popover') || t.closest('#btnStyle') || t.closest('#btnSettings') || t.closest('#btnPlayMode'))
+      ) {
+        return;
+      }
       closePanels();
       resetChromeIdle();
     });
@@ -1883,6 +2111,11 @@
     tl.onDesktopLyricState((st) => {
       if (st) applyDesktopLyricUI(st);
     });
+    if (typeof tl.onPlayModeState === 'function') {
+      tl.onPlayModeState((st) => {
+        if (st) applyPlayModeUI(st);
+      });
+    }
     tl.onWindowState((ws) => {
       if (!ws) return;
       state.visible = !!ws.visible;
@@ -1917,6 +2150,7 @@
 
     state.capture = !!(tl.flags && tl.flags.capture);
     state.lyricTest = !!(tl.flags && tl.flags.lyricTest);
+    state.playModeTest = !!(tl.flags && tl.flags.playModeTest);
     state.forceDemo = !!(tl.flags && tl.flags.demo);
     if (state.capture) document.documentElement.classList.add('is-capture');
 
@@ -1948,10 +2182,12 @@
     engine.setSensitivity(state.sensitivity);
 
     buildStyleList();
+    buildPlayModeList();
     setStyleVisual(state.style);
     populateSettings();
     bindStaticEvents();
     refreshDesktopLyric();
+    refreshPlayMode();
 
     const snap = await tl.getSnapshot().catch(() => null);
     state.liveConnected = !!(snap && snap.connected);
@@ -1968,6 +2204,9 @@
       dom.app.classList.remove('is-onboarding');
       setCaptureChrome(false);
       if (!state.lyricTest) applyDesktopLyricUI({ supported: true, found: true, visible: false });
+      if (!state.playModeTest) {
+        applyPlayModeUI({ supported: true, found: true, mode: 'listLoop', configOk: true });
+      }
       state.captureProgress = demoCaptureAt(state.style);
       enterDemoForStyle(state.style, { startAt: state.captureProgress });
       state.captureFrozen = true;

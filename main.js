@@ -16,6 +16,7 @@ const path = require('path');
 const fs = require('fs');
 const { LxBridge } = require('./lib/lx-bridge');
 const desktopLyric = require('./lib/desktop-lyric');
+const playMode = require('./lib/lx-play-mode');
 
 /* ------------------------------------------------------------------ */
 /* 常量与运行模式                                                      */
@@ -35,6 +36,8 @@ const LYRIC_TEST = IS_CAPTURE && process.env.TL_LYRIC_TEST === '1';
 const KEEP_AWAKE_TEST = IS_CAPTURE && process.env.TL_KEEP_AWAKE_TEST === '1';
 // TL_LYRIC_AUTO_TEST=1：隐藏窗口走一遍"桌面歌词跟随壁纸显示/隐藏"的自动切换
 const LYRIC_AUTO_TEST = IS_CAPTURE && process.env.TL_LYRIC_AUTO_TEST === '1';
+// TL_PLAY_MODE_TEST=1：隐藏窗口走一遍"切换洛雪播放方式"的真实操作（切换后恢复原方式）
+const PLAY_MODE_TEST = IS_CAPTURE && process.env.TL_PLAY_MODE_TEST === '1';
 const FORCE_DEMO =
   (IS_CAPTURE && !LIVE_TEST) ||
   process.env.TL_FORCE_DEMO === '1' ||
@@ -90,6 +93,7 @@ let shortcutState = {};
 let captureRunning = false;
 let configPath = '';
 let stopDesktopLyricWatch = null;
+let stopPlayModeWatch = null;
 let powerBlockerId = null;
 let desktopLyricSync = Promise.resolve();
 let desktopLyricRestoredOnQuit = false;
@@ -305,7 +309,8 @@ function createCaptureWindow() {
   if (LYRIC_AUTO_TEST) attachDesktopLyricAutoSync(win);
 
   win.webContents.once('did-finish-load', () => {
-    if (KEEP_AWAKE_TEST) runKeepAwakeTest();
+    if (PLAY_MODE_TEST) runPlayModeTest();
+    else if (KEEP_AWAKE_TEST) runKeepAwakeTest();
     else if (LYRIC_AUTO_TEST) runLyricAutoTest();
     else if (LYRIC_TEST) runLyricTest();
     else if (LIVE_TEST) runLiveTest();
@@ -463,6 +468,43 @@ function startDesktopLyricWatch() {
 }
 
 /* ------------------------------------------------------------------ */
+/* 洛雪播放方式（读取 / 切换洛雪音乐自己的切歌方式）                     */
+/* ------------------------------------------------------------------ */
+
+/** 截图 / 联调模式不触碰真实洛雪，返回稳定的占位状态（播放方式联调除外） */
+function playModeState() {
+  if (IS_CAPTURE && !PLAY_MODE_TEST) {
+    return { supported: true, found: true, mode: 'listLoop', configOk: true };
+  }
+  return playMode.status();
+}
+
+function publishPlayModeState(st) {
+  if (!st) return;
+  if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) {
+    win.webContents.send('play-mode:state', st);
+  }
+  if (tray) rebuildTray();
+}
+
+function startPlayModeWatch() {
+  if (IS_CAPTURE || stopPlayModeWatch) return;
+  stopPlayModeWatch = playMode.watch((st) => publishPlayModeState(st), 1500);
+}
+
+async function setPlayModeFromTray(mode) {
+  if (IS_CAPTURE) return;
+  const res = await playMode.setMode(mode);
+  if (res && res.state) publishPlayModeState(res.state);
+  if (res && res.ok && res.changed) {
+    console.log(`[听澜] 洛雪播放方式已切换为 ${playMode.MODE_LABELS[mode] || mode}`);
+  } else if (res && !res.ok) {
+    console.warn(`[听澜] 切换洛雪播放方式失败：${res.reason}`);
+  }
+  if (res && res.state) rebuildTray();
+}
+
+/* ------------------------------------------------------------------ */
 /* 托盘                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -493,6 +535,8 @@ function rebuildTray() {
   if (!tray || !win) return;
   const visible = win.isVisible && win.isVisible();
   const dl = desktopLyricState();
+  const pm = playModeState();
+  const pmLabel = pm.mode ? playMode.MODE_LABELS[pm.mode] || pm.mode : '';
   const styleItems = STYLES.map((s) => ({
     label: s.name,
     type: 'radio',
@@ -534,6 +578,18 @@ function rebuildTray() {
     { label: `播放 / 暂停（${shortcutLabel('play')}）`, click: () => sendCommand('toggle-play') },
     { label: `上一首（${shortcutLabel('prev')}）`, click: () => sendCommand('prev-track') },
     { label: `下一首（${shortcutLabel('next')}）`, click: () => sendCommand('next-track') },
+    {
+      label: pmLabel ? `播放方式：${pmLabel}` : '歌曲播放方式',
+      submenu: playMode.MODES.map((m) => ({
+        label: playMode.MODE_LABELS[m] || m,
+        type: 'radio',
+        checked: pm.mode === m,
+        enabled: !!(pm.supported && pm.found && pm.configOk),
+        click: () => {
+          setPlayModeFromTray(m);
+        },
+      })),
+    },
     { type: 'separator' },
     {
       label: '开机自动启动',
@@ -789,6 +845,21 @@ function registerIpc() {
     return res;
   });
 
+  // 洛雪播放方式（列表循环 / 随机播放 / 顺序播放 / 单曲循环 / 播完即停）
+  ipcMain.handle('play-mode:get', () => playModeState());
+
+  ipcMain.handle('play-mode:set', async (_event, mode) => {
+    if (IS_CAPTURE && !PLAY_MODE_TEST) {
+      const wanted = playMode.normalizeMode(mode);
+      const base = playModeState();
+      if (!wanted) return { ok: false, reason: 'invalid-mode', state: base };
+      return { ok: true, changed: false, mode: wanted, state: { ...base, mode: wanted } };
+    }
+    const res = await playMode.setMode(mode);
+    if (res && res.state) publishPlayModeState(res.state);
+    return res;
+  });
+
   ipcMain.on('app:quit', () => {
     isQuitting = true;
     app.quit();
@@ -914,6 +985,13 @@ async function runCapture() {
     await js('window.__tlCapture.tick()');
     await delay(100);
     await captureTo(path.join(CAPTURE_DIR, '06-style-panel.png'));
+
+    // 播放方式浮层
+    await js(`window.__tlCapture.prepare('cyber', { chrome: true, panel: 'playmode', demo: true, progress: 30.4, playMode: 'random' })`);
+    await delay(350);
+    await js('window.__tlCapture.tick()');
+    await delay(100);
+    await captureTo(path.join(CAPTURE_DIR, '10-playmode-panel.png'));
 
     // 连接引导
     await js(`window.__tlCapture.prepare('starlight', { chrome: false, demo: true, progress: 35.2, onboarding: true })`);
@@ -1283,6 +1361,145 @@ async function runLyricTest() {
 }
 
 /* ------------------------------------------------------------------ */
+/* 洛雪播放方式联调（TL_PLAY_MODE_TEST=1）                               */
+/* 隐藏窗口打开控制条浮层 → 选目标方式 → 核对真实配置与界面 → 切回原方式  */
+/* ------------------------------------------------------------------ */
+
+async function runPlayModeTest() {
+  if (captureRunning) return;
+  captureRunning = true;
+  const report = { ok: false, skipped: '', steps: [], error: '' };
+  const js = (code) => win.webContents.executeJavaScript(code, true);
+  const initial = playMode.status();
+  const waitMode = async (want, timeoutMs = 6000) => {
+    const end = Date.now() + timeoutMs;
+    let last = null;
+    while (Date.now() < end) {
+      last = playMode.status();
+      if (last.mode === want) return last;
+      await delay(90);
+    }
+    throw new Error(`洛雪播放方式未切换为 ${want}：` + JSON.stringify(last));
+  };
+  const probe = () =>
+    js(`(() => {
+      const app = document.getElementById('app');
+      const btn = document.getElementById('btnPlayMode');
+      const pop = document.getElementById('playModePopover');
+      const st = document.getElementById('playModeStatus');
+      const items = Array.from(document.querySelectorAll('[data-playmode-option]'));
+      const current = items.find((el) => el.getAttribute('aria-checked') === 'true');
+      const checked = items.find((el) => el.classList.contains('is-current'));
+      return {
+        appMode: app ? app.dataset.playmode || '' : '',
+        btnTitle: btn ? btn.title : '',
+        panelOpen: pop ? !pop.hidden : false,
+        optionCount: items.length,
+        currentOption: current ? current.dataset.playmodeOption : '',
+        checkedOption: checked ? checked.dataset.playmodeOption : '',
+        statusText: st ? st.textContent : '',
+      };
+    })()`);
+  const clickOption = (mode) =>
+    js(`(() => {
+      const el = document.querySelector('[data-playmode-option="${mode}"]');
+      if (!el) return false;
+      el.click();
+      return true;
+    })()`);
+
+  try {
+    fs.mkdirSync(CAPTURE_DIR, { recursive: true });
+    for (let i = 0; i < 80; i += 1) {
+      const ready = await js('!!(window.__tlCapture && window.__tlCapture.ready())').catch(() => false);
+      if (ready) break;
+      await delay(100);
+    }
+    await delay(300);
+    report.initial = initial;
+    report.steps.push({ step: 'initial', ...initial });
+
+    if (!initial.supported) {
+      report.ok = true;
+      report.skipped = 'unsupported';
+    } else if (!initial.configOk) {
+      report.ok = true;
+      report.skipped = 'lx-config-not-found';
+    } else if (!initial.found) {
+      report.ok = true;
+      report.skipped = 'lx-window-not-found';
+    } else if (!initial.mode) {
+      report.ok = true;
+      report.skipped = 'lx-mode-unknown';
+    } else {
+      const target = initial.mode === 'random' ? 'singleLoop' : 'random';
+
+      // 1) 点击控制条播放方式按钮：弹出 5 个选项，当前方式高亮
+      await js(`document.getElementById('btnPlayMode').click(); true`);
+      await delay(280);
+      let ui = await probe();
+      report.steps.push({ step: 'panel-open', ui });
+      if (!ui.panelOpen) throw new Error('播放方式浮层没有打开');
+      if (ui.optionCount !== 5) throw new Error('播放方式选项数量不是 5：' + ui.optionCount);
+      if (ui.currentOption !== initial.mode) {
+        throw new Error(`当前高亮项应为 ${initial.mode}，实际为 ${ui.currentOption}`);
+      }
+      if (ui.appMode !== initial.mode) throw new Error('控制条按钮未显示当前播放方式：' + ui.appMode);
+
+      // 2) 点选目标方式：真实切换洛雪配置，界面同步并自动收起浮层
+      if (!(await clickOption(target))) throw new Error('没有找到目标选项：' + target);
+      let st = await waitMode(target);
+      await delay(340);
+      ui = await probe();
+      report.steps.push({ step: 'set-' + target, mode: st.mode, ui });
+      if (st.mode !== target) throw new Error('洛雪真实播放方式未变为 ' + target);
+      if (ui.appMode !== target || ui.currentOption !== target) {
+        throw new Error('界面播放方式未同步：' + JSON.stringify(ui));
+      }
+      if (ui.panelOpen) throw new Error('选择后浮层没有自动关闭');
+
+      // 3) 再次打开浮层，切回测试前的方式
+      await js(`document.getElementById('btnPlayMode').click(); true`);
+      await delay(240);
+      if (!(await clickOption(initial.mode))) throw new Error('没有找到原方式选项：' + initial.mode);
+      st = await waitMode(initial.mode);
+      await delay(340);
+      ui = await probe();
+      report.steps.push({ step: 'restore-' + initial.mode, mode: st.mode, ui });
+      if (st.mode !== initial.mode) throw new Error('洛雪播放方式未恢复为 ' + initial.mode);
+      if (ui.appMode !== initial.mode || ui.currentOption !== initial.mode) {
+        throw new Error('恢复后界面状态不同步：' + JSON.stringify(ui));
+      }
+      // 4) 洛雪窗口的可见 / 最小化状态不应被改变
+      const after = playMode.status();
+      report.after = { iconic: after.iconic, visible: after.visible };
+      report.ok = after.mode === initial.mode && !!after.iconic === !!initial.iconic && !!after.visible === !!initial.visible;
+      if (!report.ok) report.error = '切换后状态没有完全恢复到测试前';
+    }
+  } catch (err) {
+    report.error = String((err && err.message) || err);
+  } finally {
+    // 无论成功失败，都尽量把洛雪播放方式恢复为测试前的值
+    if (initial.supported && initial.configOk && initial.found && initial.mode) {
+      try {
+        const cur = playMode.status();
+        if (cur.mode && cur.mode !== initial.mode) await playMode.setMode(initial.mode);
+      } catch (_) {
+        /* ignore */
+      }
+    }
+  }
+  try {
+    fs.writeFileSync(path.join(CAPTURE_DIR, 'play-mode-report.json'), JSON.stringify(report, null, 2), 'utf8');
+  } catch (_) {
+    /* ignore */
+  }
+  console.log('[play-mode-test] ' + JSON.stringify(report));
+  isQuitting = true;
+  app.exit(report.ok ? 0 : 1);
+}
+
+/* ------------------------------------------------------------------ */
 /* 直播联调（TL_CAPTURE_DIR + TL_LIVE_TEST=1，隐藏窗口跑完整流程）          */
 /* ------------------------------------------------------------------ */
 
@@ -1434,6 +1651,9 @@ if (!gotLock) {
       console.log(
         `[capture] desktopLyric supported=${desktopLyric.isSupported()}${desktopLyric.error ? ` error=${desktopLyric.error}` : ''}`,
       );
+      console.log(
+        `[capture] playMode supported=${playMode.isSupported()}${playMode.error ? ` error=${playMode.error}` : ''}`,
+      );
       if (KEEP_AWAKE_TEST) syncKeepAwake();
       createCaptureWindow();
     } else {
@@ -1442,6 +1662,7 @@ if (!gotLock) {
       createMainWindow();
       ensureTray();
       startDesktopLyricWatch();
+      startPlayModeWatch();
     }
 
     screen.on('display-metrics-changed', () => {
@@ -1469,6 +1690,10 @@ if (!gotLock) {
     if (stopDesktopLyricWatch) {
       stopDesktopLyricWatch();
       stopDesktopLyricWatch = null;
+    }
+    if (stopPlayModeWatch) {
+      stopPlayModeWatch();
+      stopPlayModeWatch = null;
     }
     // 退出（含托盘退出、系统关机等）时恢复显示洛雪桌面歌词；ShowWindowAsync 需要一点时间落地
     if ((!IS_CAPTURE || LYRIC_AUTO_TEST) && !desktopLyricRestoredOnQuit && desktopLyric.isSupported()) {
